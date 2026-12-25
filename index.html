@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v19)</title>
+<title>Care & Cure IVF — Clinical Management (v24)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -58,6 +58,16 @@ body{font-family:var(--font);background:var(--surface);color:var(--ink);min-heig
 .dash-section{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .ds-head{padding:12px 16px;font-weight:600;font-size:.82rem;letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
 .ds-body{padding:0}
+.ds-count{background:rgba(255,255,255,.28);border-radius:10px;padding:1px 9px;font-size:.72rem;font-weight:700;letter-spacing:0}
+.ds-count:empty{display:none}
+.dash-phone{font-size:.72rem;margin-top:2px;display:flex;gap:9px;align-items:center;line-height:1.2}
+.dash-phone a{color:var(--teal);text-decoration:none;font-weight:500}
+.dash-phone a:hover{text-decoration:underline}
+.dash-phone a.dash-wa{display:inline-flex;align-items:center;gap:3px;color:#1da851}
+.dash-phone.nonum{color:var(--ink4)}
+.tri{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:700}
+.tri-a{background:#fff3cd;color:#7a4100}.tri-b{background:#ffe0b2;color:#bf360c}.tri-c{background:#fde2e2;color:#c62828}
+.dash-sub{padding:8px 16px;font-size:.78rem;color:var(--ink4);border-bottom:1px solid #edf2f7}
 
 .chipbox{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1.5px solid #e2e8f0;border-radius:7px;padding:5px 7px;background:#fff;cursor:text;min-height:38px}
 .chipbox:focus-within{border-color:var(--teal2)}
@@ -298,44 +308,59 @@ tbody td{padding:9px 12px;vertical-align:middle}
   <div class="phase-strip" id="phaseStrip"></div>
   <div class="dash-grid">
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--rose)">⚠️ Today's Procedures</div>
+      <div class="ds-head" style="background:var(--rose)">⚠️ Today's Procedures <span class="ds-count" id="cnt_today"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashTodayTable"><thead><tr><th>Patient</th><th>Procedure</th><th>Time</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:#BF360C">🧪 Beta hCG Due Today</div>
+      <div class="ds-head" style="background:#BF360C">🧪 Beta hCG Due Today <span class="ds-count" id="cnt_beta"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashBetaTable"><thead><tr><th>Patient</th><th>ET Date</th><th>Cycle</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--stim)">🟣 In Stimulation Phase</div>
+      <div class="ds-head" style="background:var(--stim)">🟣 In Stimulation Phase <span class="ds-count" id="cnt_stim"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashStimTable"><thead><tr><th>Patient</th><th>Stim Start</th><th>Day</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--etprep)">🔵 In ET Prep Phase</div>
+      <div class="ds-head" style="background:var(--etprep)">🔵 In ET Prep Phase <span class="ds-count" id="cnt_etprep"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashEtprepTable"><thead><tr><th>Patient</th><th>Prep Start</th><th>Day</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--teal)">💰 Payment Dues</div>
-      <div class="ds-body"><div class="tbl-wrap"><table id="dashPayTable"><thead><tr><th>Patient</th><th>Package</th><th>Paid</th><th>Due</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-head" style="background:var(--teal)">💰 Payment Dues <span class="ds-count" id="cnt_pay"></span></div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:360px;overflow:auto"><table id="dashPayTable"><thead><tr><th>Patient</th><th>Package</th><th>Paid</th><th>Due</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--sage)">🤰 Obstetric Follow-up Due</div>
+      <div class="ds-head" style="background:var(--sage)">🤰 Obstetric Follow-up Due <span class="ds-count" id="cnt_obs"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashObsTable"><thead><tr><th>Patient</th><th>GA</th><th>Last Visit</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section" style="grid-column:1/-1">
-      <div class="ds-head" style="background:var(--stim)">🧊 Embryo Storage Renewals (≤30 days)</div>
-      <div class="ds-body"><div class="tbl-wrap"><table id="dashStorageTable"><thead><tr><th>Patient</th><th>Embryos</th><th>Vial Location</th><th>Renewal Date</th><th>Days Left</th><th>Fee Due</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-head" style="background:var(--stim)">🧊 Embryo Storage Renewals (≤30 days) <span class="ds-count" id="cnt_storage"></span></div>
+      <div class="ds-body"><div class="tbl-wrap"><table id="dashStorageTable"><thead><tr><th>Patient</th><th>Embryos</th><th>Vial Location</th><th>Renewal Date</th><th>Days Left</th><th>Fee Due</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:#bf360c">⏰ Overdue Patient & Cycle Visits</div>
+      <div class="ds-head" style="background:#bf360c">⏰ Overdue Patient & Cycle Visits <span class="ds-count" id="cnt_overdue"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashOverdueVisitsTable"><thead><tr><th>Patient</th><th>Section</th><th>Next Visit Was</th><th>Days Overdue</th><th>Edit</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:var(--sage)">📅 Upcoming Visits (Next 7 Days)</div>
+      <div class="ds-head" style="background:var(--sage)">📅 Upcoming Visits (Next 7 Days) <span class="ds-count" id="cnt_upcoming"></span></div>
       <div class="ds-body"><div class="tbl-wrap"><table id="dashUpcomingVisitsTable"><thead><tr><th>Patient</th><th>Section</th><th>Next Visit</th><th>Days Away</th><th>Edit</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section" style="grid-column:1/-1">
-      <div class="ds-head" style="background:var(--rose)">🚨 Lost Patients — No Activity for &gt;2 Months</div>
-      <div class="ds-body"><div class="tbl-wrap"><table id="dashLostPatientsTable"><thead><tr><th>Patient</th><th>Mobile</th><th>Last Activity</th><th>Days Since</th><th>Last Seen In</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-head" style="background:#6a1b9a">🔎 Hysteroscopy not yet recorded <span id="dashHystCount"></span></div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table id="dashHystTable"><thead><tr><th>Patient</th><th>Cycles</th><th>Last cycle</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div class="dash-section" style="grid-column:1/-1">
+      <div class="ds-head" style="background:#8e24aa">🤰 Pregnancy Outcome Overdue / No ANC Follow-up <span class="ds-count" id="cnt_preg"></span></div>
+      <div class="dash-sub">Open pregnancies whose EDD has passed with no outcome recorded, or with no ANC visit for &gt;5 weeks. Record the outcome in the Obstetric section once known.</div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table id="dashPregOverdueTable"><thead><tr><th>Patient</th><th>GA / EDD</th><th>Last ANC / Visit</th><th>Why Listed</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div class="dash-section" style="grid-column:1/-1">
+      <div class="ds-head" style="background:#00838f">🧊 Delivered Patients — Embryos Still in Storage <span class="ds-count" id="cnt_delv"></span></div>
+      <div class="dash-sub">Patients who have delivered (full term or preterm) and still have embryos stored. They are not counted as lost.</div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table id="dashDelivEmbTable"><thead><tr><th>Patient</th><th>Delivered</th><th>Embryos Left</th><th>Vial</th><th>Renewal</th><th>Status</th><th>Fee Due</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div class="dash-section" style="grid-column:1/-1">
+      <div class="ds-head" style="background:var(--rose)">🚨 Lost Patients — No Activity for &gt;2 Months <span class="ds-count" id="cnt_lost"></span></div>
+      <div class="dash-sub" id="dashLostSummary"></div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:460px;overflow:auto"><table id="dashLostPatientsTable"><thead><tr><th>Patient</th><th>Last Activity</th><th>Days Since</th><th>Last Seen In</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
     </div>
   </div>
 </div>
@@ -806,17 +831,35 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <div class="field auto"><label>Name (Auto)</label><input id="cy_name" readonly></div>
         <div class="field"><label>Cycle No.</label><input id="cy_cycno" type="number" min="1" value="1"></div>
         <div class="field"><label>Transfer Attempt</label><input id="cy_attempt" type="number" min="1" value="1"></div>
-        <div class="field"><label>Transfer Type</label><select id="cy_type"><option value="">—</option><option>Fresh</option><option>FET</option></select></div>
+        <div class="field"><label>Transfer Type</label><select id="cy_type" onchange="cyTypeChange()"><option value="">—</option><option>Fresh</option><option>FET</option></select></div>
         <div class="field"><label>Protocol</label><select id="cy_protocol" onchange="cyProtocolChange()"><option value="">—</option><option>SELF</option><option>OD</option><option>SD</option><option>ED</option></select></div>
+        <div class="field cy-stimf"><label>Stimulation Type</label><select id="cy_stim_type"><option value="">—</option><option>Conventional stimulation</option><option>Natural cycle</option><option>Modified natural</option><option>Mild / minimal</option></select></div>
         <div class="field" id="cy_donorField" style="display:none"><label>Egg Donor ID <span style="color:var(--amber)">★ OD Protocol</span></label><input id="cy_donorid" placeholder="Donor ID (from Egg Donors)" oninput="cyDonorFill()"></div>
         <div class="field auto" id="cy_donorNameField" style="display:none"><label>Donor Name (Auto)</label><input id="cy_donorname" readonly></div>
-        <div class="field"><label>Inj Brand <button type="button" onclick="addInjBrandQuick()" title="Add new brand to master" style="float:right;background:var(--teal4);color:var(--teal);border:1px solid var(--teal3);border-radius:4px;padding:0 6px;font-size:.7rem;cursor:pointer;font-weight:700">＋ NEW</button></label><select id="cy_injbrand"><option value="">—</option></select></div>
-        <div class="field"><label>Daily Dose IU</label><input id="cy_dailydose" type="number" placeholder="e.g. 300"></div>
-        <div class="field"><label>Total Dose IU</label><input id="cy_totaldose" type="number"></div>
-        <div class="field"><label>2nd Inj Brand <span style="font-weight:500;color:var(--ink4)">(if combined, e.g. HMG)</span></label><select id="cy_injbrand2"><option value="">—</option></select></div>
-        <div class="field"><label>2nd Brand Total IU</label><input id="cy_totaldose2" type="number"></div>
-        <div class="field"><label>Actual Drug Cost ₹ <span style="font-weight:500;color:var(--ink4)" title="Optional. If blank, cost = total IU × price/unit from Inj Brands">(optional)</span></label><input id="cy_drug_cost" type="number" placeholder="blank = auto from price/unit"></div>
+        <div class="field" id="cy_odSourceField" style="display:none"><label>Donor oocyte source</label><select id="cy_od_source"><option value="">—</option><option>Our donor register</option><option>ART bank</option><option>Other clinic / donor agency</option></select></div>
+        <div class="field" id="cy_odStateField" style="display:none"><label>Oocytes at insemination</label><select id="cy_od_state"><option value="">—</option><option>Fresh</option><option>Vitrified (warmed)</option></select></div>
+        <div class="field cy-stimf"><label>Inj Brand <button type="button" onclick="addInjBrandQuick()" title="Add new brand to master" style="float:right;background:var(--teal4);color:var(--teal);border:1px solid var(--teal3);border-radius:4px;padding:0 6px;font-size:.7rem;cursor:pointer;font-weight:700">＋ NEW</button></label><select id="cy_injbrand"><option value="">—</option></select></div>
+        <div class="field cy-stimf"><label>Daily Dose IU</label><input id="cy_dailydose" type="number" placeholder="e.g. 300"></div>
+        <div class="field cy-stimf"><label>Total Dose IU</label><input id="cy_totaldose" type="number"></div>
+        <div class="field cy-stimf"><label>2nd Inj Brand <span style="font-weight:500;color:var(--ink4)">(if combined, e.g. HMG)</span></label><select id="cy_injbrand2"><option value="">—</option></select></div>
+        <div class="field cy-stimf"><label>2nd Brand Total IU</label><input id="cy_totaldose2" type="number"></div>
+        <div class="field cy-stimf"><label>Actual Drug Cost ₹ <span style="font-weight:500;color:var(--ink4)" title="Optional. If blank, cost = total IU × price/unit from Inj Brands">(optional)</span></label><input id="cy_drug_cost" type="number" placeholder="blank = auto from price/unit"></div>
+        <div id="cy_costEst" class="cy-stimf" style="grid-column:1/-1;font-size:.78rem;color:#4a5560;line-height:1.6"></div>
       </div>
+    </div>
+    <!-- v22: source pick-up for frozen transfers -->
+    <div id="cy_srcPanel" style="display:none;background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:14px;margin-bottom:14px">
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#e65100;margin-bottom:10px">🧊 Frozen transfer — where are the stimulation &amp; pick-up details?</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="btn btn-secondary btn-sm" id="cy_srcModeOwn" onclick="cySetMode('own')">In <b>this record</b> — new pick-up / freeze-all / same-cycle transfer</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="cy_srcModeEarlier" onclick="cySetMode('earlier')">Transfer only — embryos from an <b>earlier pick-up</b></button>
+        <button type="button" class="btn btn-secondary btn-sm" id="cy_srcModeNone" onclick="cySetMode('none')">Donor eggs / donated embryo — <b>no pick-up</b></button>
+      </div>
+      <div id="cy_srcSelWrap" style="display:none;grid-template-columns:2fr 1fr;gap:12px;align-items:end">
+        <div class="field"><label>Source pick-up (OPU)</label><select id="cy_src_cycle" onchange="cySrcChange()"><option value="">— choose the pick-up these embryos came from —</option></select></div>
+        <div><button type="button" class="btn btn-secondary btn-sm" id="cy_srcToggle" style="display:none" onclick="cyToggleStim()">Show stimulation fields</button></div>
+      </div>
+      <div id="cy_srcInfo" style="font-size:.78rem;color:#5d4037;line-height:1.6;margin-top:8px"></div>
     </div>
     <!-- v18: Embryologist (per stage) -->
     <div style="background:#e8eaf6;border-radius:8px;padding:14px;margin-bottom:14px">
@@ -829,26 +872,26 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <datalist id="embList"></datalist>
     </div>
     <!-- Stimulation & OPU -->
-    <div style="background:var(--stiml);border-radius:8px;padding:14px;margin-bottom:14px">
+    <div id="cy_stimPanel" style="background:var(--stiml);border-radius:8px;padding:14px;margin-bottom:14px">
       <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--stim);margin-bottom:10px">🟣 Stimulation & OPU</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
-        <div class="field"><label>Stim Start Date</label><input id="cy_stimdate" type="date"></div>
-        <div class="field"><label>Stim Start Time</label><input id="cy_stimtime" type="time"></div>
+        <div class="field cy-odh"><label>Stim Start Date</label><input id="cy_stimdate" type="date"></div>
+        <div class="field cy-odh"><label>Stim Start Time</label><input id="cy_stimtime" type="time"></div>
         <div class="field"><label>OPU / Pick-Up Date</label><input id="cy_opudate" type="date"></div>
-        <div class="field"><label>OPU Time</label><input id="cy_oputime" type="time"></div>
-        <div class="field"><label>Oocytes Retrieved</label><input id="cy_oocytes" type="number" oninput="cyOocyteCheck()"></div>
+        <div class="field cy-odh"><label>OPU Time</label><input id="cy_oputime" type="time"></div>
+        <div class="field"><label id="cy_lbl_oocytes">Oocytes Retrieved</label><input id="cy_oocytes" type="number" oninput="cyOocyteCheck()"></div>
         <div class="field"><label>MII (Mature) <span style="font-weight:500;color:var(--ink4)">(M2)</span></label><input id="cy_mii" type="number" min="0" oninput="cyOocyteCheck()"></div>
-        <div class="field"><label>M1 (Metaphase I)</label><input id="cy_m1" type="number" min="0" oninput="cyOocyteCheck()"></div>
-        <div class="field"><label>GV (Immature)</label><input id="cy_gv" type="number" min="0" oninput="cyOocyteCheck()"></div>
-        <div class="field"><label>Degenerated / other</label><input id="cy_degen" type="number" min="0" oninput="cyOocyteCheck()"></div>
+        <div class="field cy-odh"><label>M1 (Metaphase I)</label><input id="cy_m1" type="number" min="0" oninput="cyOocyteCheck()"></div>
+        <div class="field cy-odh"><label>GV (Immature)</label><input id="cy_gv" type="number" min="0" oninput="cyOocyteCheck()"></div>
+        <div class="field cy-odh"><label>Degenerated / other</label><input id="cy_degen" type="number" min="0" oninput="cyOocyteCheck()"></div>
         <div class="field"><label>Embryos Created</label><input id="cy_created" type="number"></div>
         <div class="field"><label>Embryos Frozen</label><input id="cy_frozen" type="number"></div>
-        <div class="field"><label>Trigger <span style="color:var(--rose)">★</span></label><select id="cy_trigger"><option value="">—</option><option>r-hCG</option><option>hCG (urinary)</option><option>Decapeptyl</option><option>Dual (hCG + Decapeptyl)</option><option>Other</option></select></div>
-        <div class="field"><label>Anaesthesia for OPU <span style="color:var(--rose)">★</span></label><select id="cy_anaesthesia"><option value="">—</option><option>General anaesthesia</option><option>Spinal anaesthesia</option><option>Other / sedation</option></select></div>
-        <div class="field"><label>OHSS</label><select id="cy_ohss"><option value="">—</option><option>None</option><option>Mild</option><option>Moderate</option><option>Severe</option></select></div>
-        <div class="field"><label>Fertilisation Method</label><select id="cy_fert_method"><option value="">—</option><option>ICSI</option><option>IVF</option><option>Split (IVF+ICSI)</option><option>IMSI / PICSI</option></select></div>
-        <div class="field"><label>Fertilised (2PN) <span style="color:var(--rose)">★</span></label><input id="cy_fertilized" type="number" min="0"></div>
-        <div class="field"><label>Day-3 Embryos (D3)</label><input id="cy_d3" type="number" min="0"></div>
+        <div class="field cy-odh"><label>Trigger <span style="color:var(--rose)">★</span></label><select id="cy_trigger"><option value="">—</option><option>r-hCG</option><option>hCG (urinary)</option><option>Decapeptyl</option><option>Dual (hCG + Decapeptyl)</option><option>Other</option></select></div>
+        <div class="field cy-odh"><label>Anaesthesia for OPU <span style="color:var(--rose)">★</span></label><select id="cy_anaesthesia"><option value="">—</option><option>General anaesthesia</option><option>Spinal anaesthesia</option><option>Other / sedation</option></select></div>
+        <div class="field cy-odh"><label>OHSS</label><select id="cy_ohss"><option value="">—</option><option>None</option><option>Mild</option><option>Moderate</option><option>Severe</option></select></div>
+        <div class="field cy-odh"><label>Fertilisation Method</label><select id="cy_fert_method"><option value="">—</option><option>ICSI</option><option>IVF</option><option>Split (IVF+ICSI)</option><option>IMSI / PICSI</option></select></div>
+        <div class="field cy-odh"><label>Fertilised (2PN) <span style="color:var(--rose)">★</span></label><input id="cy_fertilized" type="number" min="0"></div>
+        <div class="field cy-odh"><label>Day-3 Embryos (D3)</label><input id="cy_d3" type="number" min="0"></div>
         <div class="field"><label>Blastocysts Formed <span style="color:var(--rose)">★</span></label><input id="cy_blasts" type="number" min="0"></div>
       </div>
       <div style="font-size:.72rem;color:var(--ink4);margin-top:8px;line-height:1.5">Oocytes → MII → 2PN / D3 → Blastocysts. <b>2PN and D3 are separate counts</b> — enter whichever your lab records (or both); Insights reports each on its own. "Embryos Created" stays as before; ★ fields feed the M2 → blast ratio.
@@ -869,9 +912,22 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <div class="field"><label>Embryo Day at Transfer <span style="color:var(--rose)">★</span></label><select id="cy_et_day"><option value="">—</option><option>D3</option><option>D5</option><option>D6</option></select></div>
         <div class="field"><label>Best Embryo Grade</label><input id="cy_et_grade" placeholder="e.g. 4AA"></div>
         <div class="field"><label>Endometrium (mm)</label><input id="cy_endo_mm" type="number" step="0.1"></div>
+        <div class="field"><label>Endometrial Prep</label><select id="cy_endo_prep"><option value="">—</option><option>HRT (artificial)</option><option>Natural cycle</option><option>Modified natural (with trigger)</option><option>Letrozole / stimulated</option></select></div>
         <div class="field"><label>PGT</label><select id="cy_pgt"><option value="">—</option><option>No</option><option>PGT-A</option><option>PGT-M / SR</option></select></div>
         <div class="field"><label>Hysteroscopy <span style="color:var(--rose)">★</span></label><select id="cy_hyst_timing"><option value="">— not recorded —</option><option>None</option><option>Between cycles</option><option>At OPU</option></select></div>
         <div class="field"><label>Hysteroscopy Date</label><input id="cy_hyst_date" type="date"></div>
+        <div class="field" style="grid-column:1/-1">
+          <label>IVF Add-ons used for this transfer <span style="font-weight:500;color:var(--ink4)">(tick "None" if no add-on was used — a blank means not recorded)</span></label>
+          <div id="cy_addons" style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px;font-size:.85rem">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-weight:600"><input type="checkbox" data-addon="None" onchange="cyAddonChange(this)"> None</label>
+            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" data-addon="G-CSF" onchange="cyAddonChange(this)"> G-CSF</label>
+            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" data-addon="GM-CSF" onchange="cyAddonChange(this)"> GM-CSF</label>
+            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" data-addon="PRP" onchange="cyAddonChange(this)"> PRP (intrauterine)</label>
+            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" data-addon="Embryo glue" onchange="cyAddonChange(this)"> Embryo glue</label>
+            <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" data-addon="Laser hatching" onchange="cyAddonChange(this)"> Laser-assisted hatching</label>
+            <input id="cy_addon_other" placeholder="Other add-on (type name)" style="min-width:190px;flex:1;max-width:280px">
+          </div>
+        </div>
       </div>
     </div>
     <!-- Outcome & Payment -->
@@ -881,8 +937,9 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div class="field"><label>β-hCG Result</label><select id="cy_betaresult"><option value="">—</option><option>Positive</option><option>Negative</option><option>Borderline</option></select></div>
           <div class="field"><label>Clinical Remarks</label><select id="cy_clinrmk"><option value="">—</option><option>Routine Cycle</option><option>DOR</option><option>TESE</option><option>PCOS</option><option>Thin Endometrium</option><option>Hydrosalpinx</option><option>Recurrent Failure</option></select></div>
-          <div class="field"><label>Clinical Pregnancy <span style="color:var(--rose)">★</span> <span style="font-weight:500;color:var(--ink4)">(sac + heart beat)</span></label><select id="cy_clinical_preg"><option value="">—</option><option>Yes</option><option>No</option><option>Biochemical only</option></select></div>
-          <div class="field"><label>No. of Sacs</label><select id="cy_sacs"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></div>
+          <div class="field" style="display:none"><label>Clinical Pregnancy <span style="color:var(--rose)">★</span> <span style="font-weight:500;color:var(--ink4)">(sac + heart beat)</span></label><select id="cy_clinical_preg"><option value="">—</option><option>Yes</option><option>No</option><option>Biochemical only</option></select></div>
+          <div class="field" style="display:none"><label>No. of Sacs</label><select id="cy_sacs"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></div>
+          <div class="field" style="grid-column:1/-1;font-size:.76rem;color:var(--ink4)">Clinical pregnancy and number of sacs are now recorded in the <b>Obstetric</b> entry (created automatically when β-hCG is Positive).</div>
           <div class="field"><label>Complications</label><select id="cy_complic"><option value="">—</option><option>PIH</option><option>GDM</option><option>APH</option><option>PPH</option><option>IUGR</option><option>Nil</option></select></div>
           <div class="field" style="grid-column:1/-1"><label>Notes</label><textarea id="cy_notes" rows="2"></textarea></div>
           <div class="field"><label>Last Visit Date</label><input id="cy_lastvisit" type="date"></div>
@@ -1023,8 +1080,10 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div class="field auto"><label>LMP (Auto from Cycle Log)</label><input id="ob_lmp" readonly></div>
       <div class="field auto"><label>EDD (LMP + 280 days)</label><input id="ob_edd" readonly></div>
       <div class="field auto"><label>Gestational Age (live while ongoing)</label><input id="ob_ga" readonly></div>
-      <div class="field"><label>Linked Transfer / Cycle <span style="color:#c62828;font-weight:700">* required</span> <span style="color:var(--ink4);font-weight:400">(the positive cycle this pregnancy came from)</span></label><select id="ob_cycleId" onchange="obSyncDating()"><option value="">— enter Patient ID first —</option></select></div>
+      <div class="field"><label>Linked Transfer / Cycle <span style="color:#c62828;font-weight:700">* required</span> <span style="color:var(--ink4);font-weight:400">(the positive cycle this pregnancy came from)</span></label><select id="ob_cycleId" onchange="obSyncDating();obPrefillFromCycle()"><option value="">— enter Patient ID first —</option></select></div>
       <div class="field"><label>Pregnancy Outcome</label><select id="ob_outcome" onchange="obSyncDating()"><option value="">—</option><option>Ongoing Pregnancy</option><option>Full Term Delivery</option><option>Preterm Delivery</option><option>Miscarriage</option><option>Chemical Pregnancy</option><option>IUFD</option></select></div>
+      <div class="field"><label>Clinical Pregnancy <span style="color:var(--rose)">★</span> <span style="font-weight:500;color:var(--ink4)">(sac + heartbeat)</span></label><select id="ob_clinical_preg"><option value="">—</option><option>Yes</option><option>No</option><option>Biochemical only</option></select></div>
+      <div class="field"><label>No. of Sacs</label><select id="ob_sacs"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></div>
       <div class="field"><label>Delivery Date</label><input id="ob_delivdate" type="date" oninput="obSyncDating()"></div>
       <div class="field"><label>Sex of Child</label><select id="ob_sex"><option value="">—</option><option>Male</option><option>Female</option><option>2 Male (Twins)</option><option>2 Female (Twins)</option><option>Male+Female (Twins)</option></select></div>
       <div class="field"><label>Birth Weight (kg)</label><input id="ob_bwt" type="number" step="0.1"></div>
@@ -1372,6 +1431,13 @@ tbody td{padding:9px 12px;vertical-align:middle}
 </div></div>
 
 <!-- Inj Brand Modal -->
+<div class="modal-overlay" id="modalFetLink">
+<div class="modal" style="max-width:1050px">
+  <div class="modal-head"><h3>Link frozen transfers to their pick-up</h3><button class="modal-close" onclick="closeModal('modalFetLink')">✕</button></div>
+  <div class="modal-body"><div id="fetLinkBody"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalFetLink')">Close</button></div>
+</div></div>
+
 <div class="modal-overlay" id="modalInjBrand">
 <div class="modal" style="max-width:560px">
   <div class="modal-head"><h3 id="modalInjBrandTitle">Inj Brand</h3><button class="modal-close" onclick="closeModal('modalInjBrand')">✕</button></div>
@@ -1464,9 +1530,9 @@ STORES.forEach(k => { DB[k] = []; });
 // exactly which headers to add.
 // ══════════════════════════════════════════════════════════════════
 const V18_PATIENT_KEYS=['age_reg','bmi','infert_type','infert_years','fem_factors','male_factors','prior_ivf','amh_band','amh_date','plan_protocol','plan_package','plan_date','plan_notes','ltfu_cat'];
-const V18_CYCLE_KEYS=['emb_pickup','emb_freeze','emb_transfer','fert_method','fertilized','blasts','et_day','et_grade','endo_mm','pgt','hyst_timing','hyst_date','clinical_preg','sacs','injbrand2','totaldose2','drug_cost','trigger','anaesthesia','ohss','m1','gv','degen','d3'];
+const V18_CYCLE_KEYS=['emb_pickup','emb_freeze','emb_transfer','fert_method','fertilized','blasts','et_day','et_grade','endo_mm','pgt','hyst_timing','hyst_date','clinical_preg','sacs','injbrand2','totaldose2','drug_cost','trigger','anaesthesia','ohss','m1','gv','degen','d3','stim_type','endo_prep','addons','addon_other','src_cycle','od_source','od_state'];
 const V19_EMBRYO_KEYS=['strawcolor'];
-const V18_FORM_MAP_CYC={cy_emb_pickup:'emb_pickup',cy_emb_freeze:'emb_freeze',cy_emb_transfer:'emb_transfer',cy_fert_method:'fert_method',cy_fertilized:'fertilized',cy_blasts:'blasts',cy_et_day:'et_day',cy_et_grade:'et_grade',cy_endo_mm:'endo_mm',cy_pgt:'pgt',cy_hyst_timing:'hyst_timing',cy_hyst_date:'hyst_date',cy_clinical_preg:'clinical_preg',cy_sacs:'sacs',cy_injbrand2:'injbrand2',cy_totaldose2:'totaldose2',cy_drug_cost:'drug_cost',cy_trigger:'trigger',cy_anaesthesia:'anaesthesia',cy_ohss:'ohss',cy_m1:'m1',cy_gv:'gv',cy_degen:'degen',cy_d3:'d3'};
+const V18_FORM_MAP_CYC={cy_emb_pickup:'emb_pickup',cy_emb_freeze:'emb_freeze',cy_emb_transfer:'emb_transfer',cy_fert_method:'fert_method',cy_fertilized:'fertilized',cy_blasts:'blasts',cy_et_day:'et_day',cy_et_grade:'et_grade',cy_endo_mm:'endo_mm',cy_pgt:'pgt',cy_hyst_timing:'hyst_timing',cy_hyst_date:'hyst_date',cy_clinical_preg:'clinical_preg',cy_sacs:'sacs',cy_injbrand2:'injbrand2',cy_totaldose2:'totaldose2',cy_drug_cost:'drug_cost',cy_trigger:'trigger',cy_anaesthesia:'anaesthesia',cy_ohss:'ohss',cy_m1:'m1',cy_gv:'gv',cy_degen:'degen',cy_d3:'d3',cy_stim_type:'stim_type',cy_endo_prep:'endo_prep',cy_addon_other:'addon_other',cy_src_cycle:'src_cycle',cy_od_source:'od_source',cy_od_state:'od_state'};
 const V18_FORM_MAP_PAT={pat_age_reg:'age_reg',pat_bmi:'bmi',pat_infert_type:'infert_type',pat_infert_years:'infert_years',pat_fem_factors:'fem_factors',pat_male_factors:'male_factors',pat_prior_ivf:'prior_ivf',pat_amh_band:'amh_band',pat_amh_date:'amh_date',pat_plan_protocol:'plan_protocol',pat_plan_package:'plan_package',pat_plan_date:'plan_date',pat_plan_notes:'plan_notes'};
 const AMH_BANDS=['AMH <1','AMH 1-2.5','AMH 2.5-4','AMH 4+'];
 function amhToBand(v){ if(v===''||v==null) return ''; const x=parseFloat(String(v).replace(/[^0-9.]/g,'')); if(isNaN(x)) return ''; return x<1?AMH_BANDS[0]:x<2.5?AMH_BANDS[1]:x<4?AMH_BANDS[2]:AMH_BANDS[3]; }
@@ -1535,6 +1601,24 @@ function refreshEmbList(){
   const names=new Set();
   (DB.cycles||[]).forEach(c=>['emb_pickup','emb_freeze','emb_transfer'].forEach(k=>{ const n=normEmb(c[k]); if(n) names.add(n); }));
   dl.innerHTML=[...names].sort().map(n=>`<option value="${escapeHtml(n)}">`).join('');
+}
+// v20: add-on checkboxes <-> one comma-separated "addons" field
+function cyAddonChange(el){
+  const box=document.getElementById('cy_addons'); if(!box||!el.checked) return;
+  box.querySelectorAll('input[data-addon]').forEach(x=>{
+    if(x===el) return;
+    if(el.dataset.addon==='None') x.checked=false;           // None excludes everything else
+    else if(x.dataset.addon==='None') x.checked=false;       // any add-on excludes None
+  });
+}
+function cyGetAddons(){
+  const box=document.getElementById('cy_addons'); if(!box) return '';
+  return [...box.querySelectorAll('input[data-addon]')].filter(x=>x.checked).map(x=>x.dataset.addon).join(', ');
+}
+function cySetAddons(v){
+  const box=document.getElementById('cy_addons'); if(!box) return;
+  const have=String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+  box.querySelectorAll('input[data-addon]').forEach(x=>{ x.checked=have.includes(x.dataset.addon); });
 }
 // v19: shows M2 + M1 + GV + Degenerated against Oocytes Retrieved. Display only — never changes the typed total.
 function cyOocyteCheck(){
@@ -2173,12 +2257,14 @@ function clearForm(modalId){
     document.getElementById('ib_editId').value='';
   }
   if(modalId==='modalCycle'){
+    cySetAddons('');
     const _cw=document.getElementById('cy_notes_log'); if(_cw){ _cw.innerHTML=''; _cw.dataset.pid=''; }
     // Leave cycno/attempt blank so user fills intentionally — prevents mixing patients
     document.getElementById('cy_cancelled').value='N';
     document.getElementById('cy_editId').value='';
     const _pr=document.getElementById('cy_planReminder'); if(_pr){ _pr.style.display='none'; _pr.innerHTML=''; }
     cyEmbSync();
+    cyForceStim=false; cySrcModeVal=''; { const _pr2=document.getElementById('cy_protocol'); if(_pr2) _pr2.disabled=false; } cySrcPopulate(''); cyTypeChange();
   }
   if(modalId==='modalPayment'){
     document.getElementById('pm_date').value=todayStr();
@@ -2244,6 +2330,7 @@ function cyAutoFill(){
     hint.style.display=(!isEdit&&existingCycles.length>0)?'block':'none';
   }
   cyProtocolChange();
+  cySrcOnPatient();
   updateCyRemaining(); updateCyBetaDate(); updateCyStatus();
   cyPlanReminder();
 }
@@ -2275,7 +2362,7 @@ function cyPlanReminder(){
   } else if(!isEdit){
     plan='<div style="margin-top:6px;color:#8d6e63">No registration plan/charges recorded for this patient — add them in Patients → ✏️ Edit.</div>';
   }
-  box.innerHTML=bits.join(' &nbsp;·&nbsp; ')+plan;
+  box.innerHTML=bits.join(' &nbsp;·&nbsp; ')+plan+cyHystReminderHtml(p);
   box.style.display='block';
 }
 function cyApplyPlan(){
@@ -2284,13 +2371,254 @@ function cyApplyPlan(){
   if(p.plan_package && !document.getElementById('cy_package').value) document.getElementById('cy_package').value=p.plan_package;
   toast('Protocol / package filled from registration plan','success');
 }
+// ── v22: link a frozen transfer (FET) to the pick-up (OPU) its embryos came from ─────────────
+// A record is EITHER the pick-up itself (it holds the OPU date / stimulation — this includes freeze-all cycles and a
+// transfer done in the same record) OR a transfer-only record whose embryos came from an earlier pick-up (src_cycle = that
+// record's id, or 'ELSEWHERE'). Nothing is copied: protocol, donor and stimulation are read from the source.
+const CY_ELSEWHERE='ELSEWHERE';
+let cyForceStim=false;
+let cyHideLinked=false;
+let cySrcModeVal='';            // '' undecided | 'own' (this record holds the pick-up) | 'earlier' (transfer only)
+function cySrcFamily(p){ p=String(p||'').toUpperCase(); return (p==='SELF'||p==='SD')?'own':(p==='OD'?'OD':(p==='ED'?'ED':'')); }
+function cySrcName(p){ return {SELF:'Own eggs',SD:'Own eggs + donor sperm',OD:'Donor eggs',ED:'Donated embryo'}[String(p||'').toUpperCase()]||'source not recorded'; }
+function cyIsSourceCycle(c){ return !!(c.opudate||c.stimdate||String(c.oocytes==null?'':c.oocytes)!==''||c.type==='Fresh'||(!c.type&&c.protocol)); }
+function cySrcDate(c){ return toISODate(c.opudate)||toISODate(c.stimdate)||toISODate(c.etdate)||''; }
+function cySrcLabel(c){
+  const d=toISODate(c.opudate), oo=String(c.oocytes==null?'':c.oocytes);
+  return 'Cycle '+(c.cycno||'?')+' · '+(d?'OPU '+fmtDate(d):'no OPU date')+' · '+cySrcName(c.protocol)+(oo!==''?' · '+oo+' oocytes':'')+(c.type?' · '+c.type:'')+(c.cancelled==='Y'?' · transfer cancelled'+(c.cancreason?' ('+c.cancreason+')':''):'');
+}
+function cySrcCandidates(patid,selfId){
+  const seen=new Set(), out=[];
+  // a record is a possible source if it holds a pick-up; a transfer-only record that is itself linked elsewhere is not
+  DB.cycles.filter(c=>samePat(c.patid,patid)&&c.id!==selfId&&(c.cancelled!=='Y'||c.opudate)&&!(c.src_cycle&&!c.opudate)&&cyIsSourceCycle(c))
+    .sort((a,b)=>cySrcDate(b).localeCompare(cySrcDate(a))||((a.type==='FET'?1:0)-(b.type==='FET'?1:0))||((+b.cycno||0)-(+a.cycno||0)))
+    .forEach(c=>{ const k=toISODate(c.opudate)||('id:'+c.id); if(seen.has(k)) return; seen.add(k); out.push(c); });
+  return out;
+}
+function cySrcPopulate(sel){
+  const el=document.getElementById('cy_src_cycle'); if(!el) return [];
+  const pid=document.getElementById('cy_patid').value.trim();
+  const editId=document.getElementById('cy_editId').value;
+  const cands=pid?cySrcCandidates(pid,editId):[];
+  let h='<option value="">— choose the pick-up these embryos came from —</option>';
+  cands.forEach(c=>{ h+='<option value="'+escapeHtml(c.id)+'">'+escapeHtml(cySrcLabel(c))+'</option>'; });
+  h+='<option value="'+CY_ELSEWHERE+'">Pick-up done elsewhere / not in this system</option>';
+  if(sel && sel!==CY_ELSEWHERE && editId && !cands.some(c=>c.id===sel)){   // keep a saved link visible even if that record is now cancelled/removed
+    const c=DB.cycles.find(x=>x.id===sel);
+    h+='<option value="'+escapeHtml(sel)+'">'+escapeHtml(c?cySrcLabel(c):'(linked record not found)')+'</option>';
+  }
+  el.innerHTML=h; el.value=sel||'';
+  if(el.value!==(sel||'')) el.value='';
+  return cands;
+}
+function cyTypeChange(){
+  const isFET=document.getElementById('cy_type').value==='FET';
+  const panel=document.getElementById('cy_srcPanel'); if(panel) panel.style.display=isFET?'':'none';
+  if(isFET){
+    const el=document.getElementById('cy_src_cycle');
+    const cur=el.value, editing=!!document.getElementById('cy_editId').value;
+    const cands=cySrcPopulate(cur);
+    if(!cySrcModeVal){
+      if(document.getElementById('cy_opudate').value) cySrcModeVal='own';              // the record already holds a pick-up
+      else if(cur) cySrcModeVal='earlier';
+      else if(['OD','ED'].includes(document.getElementById('cy_protocol').value)) cySrcModeVal='none';
+      else if(!editing){ if(cands.length){ cySrcModeVal='earlier'; el.value=cands[0].id; } else cySrcModeVal='own'; }   // new entry: latest pick-up pre-selected
+    }
+  }
+  cySrcChange();
+}
+function cySrcOnPatient(){
+  const el=document.getElementById('cy_src_cycle'); if(!el) return;
+  if(!document.getElementById('cy_editId').value){ el.value=''; cySrcModeVal=''; }
+  cyTypeChange();
+}
+function cySetMode(m){
+  if(m==='earlier' && document.getElementById('cy_opudate').value){
+    toast('This record has an OPU date, so it holds its own pick-up. Clear the OPU date first if it is a transfer-only record.','info'); return;
+  }
+  cySrcModeVal=m;
+  if(m==='earlier'){ const el=document.getElementById('cy_src_cycle'); if(!el.value){ const c=cySrcPopulate(''); if(c.length) el.value=c[0].id; } }
+  cySrcChange();
+}
+function cyToggleStim(){ cyForceStim=!cyForceStim; cySrcChange(); }
+function cySrcChange(){
+  const isFET=document.getElementById('cy_type').value==='FET';
+  const el=document.getElementById('cy_src_cycle');
+  const mode=isFET?cySrcModeVal:'';
+  const v=(mode==='earlier'&&el)?el.value:'';
+  const linked=!!v&&v!==CY_ELSEWHERE, elsewhere=v===CY_ELSEWHERE;
+  const src=linked?DB.cycles.find(c=>c.id===v):null;
+  const hide=(linked||elsewhere)&&!cyForceStim;
+  cyHideLinked=hide;
+  const pr=document.getElementById('cy_protocol');
+  if(linked&&src&&src.protocol){
+    pr.value=src.protocol; pr.disabled=true; pr.title='Taken from the linked pick-up';
+    const di=document.getElementById('cy_donorid'); if(di){ di.value=src.donorid||''; cyDonorFill(); }
+  } else { pr.disabled=false; pr.title=''; }
+  cyProtocolChange();
+  const wrap=document.getElementById('cy_srcSelWrap'); if(wrap) wrap.style.display=(mode==='earlier')?'grid':'none';
+  const bo=document.getElementById('cy_srcModeOwn'), be=document.getElementById('cy_srcModeEarlier');
+  const act='background:#e65100;color:#fff;border-color:#e65100', off='';
+  if(bo){ bo.style.cssText=mode==='own'?act:off; } if(be){ be.style.cssText=mode==='earlier'?act:off; } { const bn=document.getElementById('cy_srcModeNone'); if(bn) bn.style.cssText=mode==='none'?act:off; }
+  const own=['cy_opudate','cy_stimdate','cy_oocytes','cy_totaldose','cy_injbrand'].some(id=>{ const x=document.getElementById(id); return x&&x.value; });
+  const info=document.getElementById('cy_srcInfo'), tb=document.getElementById('cy_srcToggle');
+  let msg='';
+  if(!isFET) msg='';
+  else if(mode==='own') msg='✅ This record holds the stimulation and pick-up (a new pick-up, a freeze-all cycle, or a transfer done in the same record). Enter them below; later frozen transfers can link to this record.';
+  else if(linked&&src) msg='✅ Using <b>'+escapeHtml(cySrcLabel(src))+'</b>. Protocol, donor and stimulation details come from that pick-up — nothing to re-enter here.'+(own?' <span style="color:#8d6e63">This record also holds its own stimulation entries; they are kept, but Insights uses the linked pick-up.</span>':'');
+  else if(linked) msg='⚠ The linked record could not be found — choose another pick-up.';
+  else if(elsewhere) msg='Pick-up was done elsewhere, so there is no stimulation data to enter. Choose the <b>Protocol</b> (own / donor eggs…) below so results are counted under the right group.';
+  else if(mode==='none') msg='Donor eggs / donated embryo — there is no pick-up or stimulation to link. Choose the <b>Protocol</b> below.';
+  else if(mode==='earlier') msg='Choose the pick-up these embryos came from.';
+  else msg='Choose one of the two buttons above. (Until you do, the full form stays open.)';
+  if(info) info.innerHTML=msg;
+  if(tb){ tb.style.display=(linked||elsewhere)?'':'none'; tb.textContent=cyForceStim?'Hide stimulation fields':'Show stimulation fields'; }
+}
+// ── v22: optional screen — confirm links for frozen transfers entered before the link existed.
+// Suggests a source for each; nothing is written until you press Link on that row.
+function fetUnlinked(){
+  return DB.cycles.filter(c=>c.cancelled!=='Y'&&!c.src_cycle&&!c.opudate&&!['OD','ED'].includes(String(c.protocol||'').toUpperCase())&&(c.type==='FET'||(!c.type&&!c.opudate&&c.etdate)))
+    .sort((a,b)=>String(a.patid).localeCompare(String(b.patid),undefined,{numeric:true})||String(toISODate(a.etdate)||'').localeCompare(String(toISODate(b.etdate)||'')));
+}
+function fetLinkSuggest(c){
+  const cands=cySrcCandidates(c.patid,c.id), et=toISODate(c.etdate)||'';
+  let ok=cands.filter(x=>!et||!cySrcDate(x)||cySrcDate(x)<=et);
+  const fam=cySrcFamily(c.protocol);
+  if(fam){ const f2=ok.filter(x=>!cySrcFamily(x.protocol)||cySrcFamily(x.protocol)===fam); ok=f2; }   // never suggest a source of a different oocyte type than the one recorded
+  const same=ok.find(x=>(+x.cycno||0)===(+c.cycno||0));
+  return {cands,pick:same||ok[0]||null};
+}
+function openFetLinker(){
+  const body=document.getElementById('fetLinkBody'); if(!body) return;
+  const writable=true;
+  const list=fetUnlinked();
+  const cap=150, shown=list.slice(0,cap);
+  const rows=shown.map(c=>{
+    const s=fetLinkSuggest(c);
+    let opts='<option value="">— skip for now —</option>';
+    s.cands.forEach(x=>{ opts+='<option value="'+escapeHtml(x.id)+'"'+(s.pick&&s.pick.id===x.id?' selected':'')+'>'+escapeHtml(cySrcLabel(x))+'</option>'; });
+    opts+='<option value="'+CY_ELSEWHERE+'">Done elsewhere / not in this system</option>';
+    const idq=escapeHtml(c.id);
+    return '<tr id="fl_row_'+idq+'"><td><b>'+escapeHtml(getPatientName(c.patid))+'</b><br><span class="text-muted">'+escapeHtml(c.patid)+'</span></td>'
+      +'<td>'+(fmtDate(c.etdate)||'—')+'</td><td>Cycle '+escapeHtml(c.cycno||'?')+' / attempt '+escapeHtml(c.attempt||'?')+'</td><td>'+escapeHtml(c.protocol||'—')+'</td>'
+      +'<td><select id="fl_sel_'+idq+'" style="max-width:360px">'+opts+'</select>'+(s.pick?'':'<div style="font-size:.7rem;color:#8d6e63">No earlier pick-up found for this patient</div>')+'</td>'
+      +'<td>'+(writable?'<button class="btn btn-primary btn-sm" onclick="fetLinkSave(\''+idq+'\')">Link</button>':'<span class="text-muted">read only</span>')+'</td></tr>';
+  }).join('');
+  body.innerHTML='<div style="font-size:.8rem;color:var(--ink3);line-height:1.6;margin-bottom:10px">Each frozen transfer below has no source pick-up recorded. A suggestion is pre-selected (same cycle number, latest pick-up before the transfer, same oocyte type). <b>Nothing changes until you press Link</b> on that row; skip any you are unsure about. Linking only adds a reference — no existing entry is edited or removed.</div>'
+    +(list.length?'<div style="overflow:auto;max-height:60vh"><table style="width:100%"><thead><tr><th>Patient</th><th>Transfer date</th><th>Cycle</th><th>Protocol</th><th>Source pick-up</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +(list.length>cap?'<div style="margin-top:8px;font-size:.78rem;color:var(--ink4)">Showing the first '+cap+' of '+list.length+' — link these, then reopen for the rest.</div>':''):'<div class="tbl-empty">All frozen transfers are linked 🎉</div>');
+  openModal('modalFetLink','Link frozen transfers to their pick-up',true);
+}
+function fetLinkSave(id){
+  const sel=document.getElementById('fl_sel_'+id); if(!sel) return;
+  
+  const v=sel.value; if(!v){ toast('Choose a pick-up (or skip this row)','info'); return; }
+  const c=DB.cycles.find(x=>x.id===id); if(!c) return;
+  if(v!==CY_ELSEWHERE && !DB.cycles.some(x=>x.id===v&&samePat(x.patid,c.patid))){ toast('That pick-up belongs to a different patient','error'); return; }
+  c.src_cycle=v; save('cycles');
+  const row=document.getElementById('fl_row_'+id); if(row) row.remove();
+  toast('Linked','success');
+  try{ renderInsights(); }catch(e){}
+  try{ renderCycles(); }catch(e){}
+}
 function cyProtocolChange(){
   const prot=document.getElementById('cy_protocol')?.value;
   const df=document.getElementById('cy_donorField');
   const dnf=document.getElementById('cy_donorNameField');
   if(df) df.style.display=prot==='OD'?'':'none';
   if(dnf) dnf.style.display=prot==='OD'?'':'none';
+  cyApplyVisibility();
 }
+// ── v23: visibility rules for donor cycles, live drug-cost estimate, obstetric prefill, hysteroscopy reminder ──
+function cyApplyVisibility(){
+  const prot=(document.getElementById('cy_protocol')||{}).value||'';
+  const donor=(prot==='OD'||prot==='ED'), ed=(prot==='ED'), od=(prot==='OD');
+  document.querySelectorAll('#modalCycle .cy-stimf').forEach(x=>{ x.style.display=(cyHideLinked||donor)?'none':''; });   // injection brand, doses, drug cost: never for donor cycles
+  document.querySelectorAll('#modalCycle .cy-odh').forEach(x=>{ x.style.display=donor?'none':''; });                      // stimulation dates, trigger, M1/GV, 2PN, D3 …
+  const sp=document.getElementById('cy_stimPanel'); if(sp) sp.style.display=(cyHideLinked||ed)?'none':'';
+  const lb=document.getElementById('cy_lbl_oocytes'); if(lb) lb.textContent=od?'Oocytes received (donor / bank)':'Oocytes Retrieved';
+  ['cy_odSourceField','cy_odStateField'].forEach(id=>{ const x=document.getElementById(id); if(x) x.style.display=od?'':'none'; });
+  cyCostEst();
+}
+function cyCostEst(){
+  const el=document.getElementById('cy_costEst'); if(!el) return;
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  const prot=g('cy_protocol');
+  if(prot==='OD'||prot==='ED'||el.style.display==='none'){ el.innerHTML=''; window._cyEst=null; return; }
+  const actual=parseFloat(g('cy_drug_cost'));
+  const sd=g('cy_stimdate'), od=g('cy_opudate');
+  const dd=(sd&&od)?diffDays(sd,od):null, days=(dd!=null&&!isNaN(dd)&&dd>1)?dd-1:null;   // stimulation start → day before pick-up
+  const parts=[]; let total=0, missing=[], any=false;
+  [['cy_injbrand','cy_totaldose','cy_dailydose'],['cy_injbrand2','cy_totaldose2',null]].forEach(([b,t,d])=>{
+    const name=g(b).trim(); if(!name){ return; } any=true;
+    let iu=parseFloat(g(t)), est='';
+    if(!(iu>0) && d){ const dv=parseFloat(g(d)); if(dv>0&&days){ iu=dv*days; est=' (daily '+dv+' × '+days+' days)'; } }
+    const ppu=insPpu(name);
+    if(!(iu>0)){ missing.push('total IU for '+escapeHtml(name)+(d?' (or daily dose with stim start + OPU dates)':'')); return; }
+    if(!(ppu>0)){ missing.push('price per unit for <b>'+escapeHtml(name)+'</b> — set ₹/IU in 💉 Inj Brands'); return; }
+    total+=iu*ppu; parts.push(escapeHtml(name)+' '+Math.round(iu)+' IU × ₹'+ppu+est);
+  });
+  let html='';
+  if(!any) html='<span style="color:var(--ink4)">Pick the injection brand and enter total IU to see the estimated drug cost.</span>';
+  else if(missing.length) html='<span style="color:#ca6702">Estimated drug cost not available — missing: '+missing.join('; ')+'.</span>'+(parts.length?' <span style="color:var(--ink4)">(so far: '+parts.join(' + ')+')</span>':'');
+  else html='💰 <b>Estimated drug cost ₹'+Math.round(total).toLocaleString('en-IN')+'</b> <span style="color:var(--ink4)">= '+parts.join(' + ')+'</span>'+(actual>0?' <span style="color:#2e7d32">· actual ₹'+Math.round(actual)+' entered above is used instead</span>':' <button type="button" class="btn btn-secondary btn-sm" onclick="cyUseCostEst()">Use as actual cost</button>');
+  window._cyEst=(any&&!missing.length)?Math.round(total):null;
+  el.innerHTML=html;
+}
+function cyUseCostEst(){ if(window._cyEst){ document.getElementById('cy_drug_cost').value=window._cyEst; cyCostEst(); } }
+(function(){ const m=document.getElementById('modalCycle'); if(m){ ['input','change'].forEach(ev=>m.addEventListener(ev,()=>{ try{ cyCostEst(); }catch(e){} })); } })();
+
+// obstetric entry now holds clinical pregnancy + sacs; prefill from older cycle-log values so nothing is lost
+function obPrefillFromCycle(){
+  const cid=(document.getElementById('ob_cycleId')||{}).value; const c=cid&&DB.cycles.find(x=>x.id===cid); if(!c) return;
+  const cp=document.getElementById('ob_clinical_preg'), sc=document.getElementById('ob_sacs');
+  if(cp&&!cp.value&&c.clinical_preg) cp.value=c.clinical_preg;
+  if(sc&&!sc.value&&c.sacs) sc.value=String(c.sacs);
+}
+
+// ── hysteroscopy reminder: from the first cycle until it is recorded, waived or snoozed ──
+function patHystDone(pid){
+  const p=getPatient(pid);
+  if(p&&p.hystero&&p.hystero!=='Not Done') return true;
+  return DB.cycles.some(c=>samePat(c.patid,pid)&&(c.hyst_timing==='Between cycles'||c.hyst_timing==='At OPU'||c.hyst_date));
+}
+function patHystDue(p,needCycle){
+  if(!p) return false;
+  if(needCycle!==false && !DB.cycles.some(c=>samePat(c.patid,p.id))) return false;
+  if(patHystDone(p.id)||p.hyst_waive) return false;
+  if(p.hyst_snooze && toISODate(p.hyst_snooze)>todayStr()) return false;
+  return true;
+}
+function hystAct(pid,how){
+  const p=getPatient(pid); if(!p) return;
+  if(how==='snooze'){ p.hyst_snooze=addDays(todayStr(),30); toast('Reminder snoozed for 30 days','success'); }
+  else { p.hyst_waive=how; p.hyst_snooze=''; toast('Marked: hysteroscopy '+how.toLowerCase(),'success'); }
+  save('patients');
+  try{ renderHystDash(); }catch(e){}
+  try{ cyPlanReminder(); }catch(e){}
+}
+function hystBtns(pid){
+  const q=escapeHtml(String(pid)).replace(/'/g,'');
+  return '<button type="button" class="btn btn-secondary btn-sm" onclick="hystAct(\''+q+'\',\'Not indicated\')">Not indicated</button> '
+    +'<button type="button" class="btn btn-secondary btn-sm" onclick="hystAct(\''+q+'\',\'Declined\')">Declined</button> '
+    +'<button type="button" class="btn btn-secondary btn-sm" onclick="hystAct(\''+q+'\',\'snooze\')">Snooze 30 d</button>';
+}
+function cyHystReminderHtml(p){
+  if(!patHystDue(p,false)) return '';
+  return '<div style="margin-top:6px;color:#b71c1c"><strong>🔎 Hysteroscopy has never been recorded for this patient.</strong> Consider it before / between cycles. '+hystBtns(p.id)+'</div>';
+}
+function renderHystDash(){
+  const tb=document.querySelector('#dashHystTable tbody'); if(!tb) return;
+  const rows=(DB.patients||[]).filter(p=>patHystDue(p,true)).map(p=>{
+    const cs=DB.cycles.filter(c=>samePat(c.patid,p.id));
+    const last=cs.map(c=>toISODate(c.opudate)||toISODate(c.etdate)||toISODate(c.stimdate)||'').sort().pop()||'';
+    return {p,n:cs.length,last};
+  }).sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+  const cnt=document.getElementById('dashHystCount'); if(cnt) cnt.textContent=rows.length?('('+rows.length+')'):'';
+  tb.innerHTML=rows.length?rows.map(r=>'<tr><td>'+patCell(r.p.id)+'</td><td>'+r.n+'</td><td>'+(r.last?fmtDate(r.last):'—')+'</td><td style="white-space:nowrap">'+hystBtns(r.p.id)+'</td></tr>').join('')
+    :'<tr><td colspan="4" class="tbl-empty">Every patient with a cycle has a hysteroscopy recorded, or has been marked 👍</td></tr>';
+}
+
 function cyDonorFill(){
   const did=document.getElementById('cy_donorid')?.value.trim();
   const donor=DB.donors.find(d=>String(d.id)===String(did)||d.name?.toLowerCase()===did.toLowerCase());
@@ -2380,6 +2708,7 @@ function obAutoFill(preferCycleId){
     else if(cyc.length) sel.value=cyc[0].id;     // default: the LAST positive cycle
   }
   obSyncDating();
+  obPrefillFromCycle();
 }
 // Derive LMP/EDD/GA from the linked cycle when one is chosen, else fall back to
 // the patient's latest positive cycle (legacy behaviour). This makes dating
@@ -2522,6 +2851,8 @@ function saveCycle(){
   };
   // v18 fields
   Object.entries(V18_FORM_MAP_CYC).forEach(([fid,key])=>{ rec[key]=(document.getElementById(fid)||{}).value||''; });
+  rec.addons=cyGetAddons();
+  if(rec.type!=='FET'||cySrcModeVal==='own'||cySrcModeVal==='none'||rec.opudate) rec.src_cycle='';          // v22: only a transfer-only frozen record has a source pick-up; a record holding its own pick-up never does
   ['emb_pickup','emb_freeze','emb_transfer'].forEach(k=>{ rec[k]=normEmb(rec[k]); });
   if(rec.emb_pickup){ if(!rec.emb_freeze) rec.emb_freeze=rec.emb_pickup; if(!rec.emb_transfer) rec.emb_transfer=rec.emb_pickup; }  // default = same person
   rec.status=cycleStatus(rec);
@@ -2533,6 +2864,9 @@ function saveCycle(){
   else{ DB.cycles.push(rec); toast('Cycle saved — new entry added','success'); }
   save('cycles');
   cySaveRemarks(patid);          // v16: dated remarks shared with Patient Register
+  // v22: gentle data-quality reminders (never block the save)
+  if(rec.protocol==='OD' && !rec.donorid && (!rec.od_source||rec.od_source==='Our donor register')) toast('⚠ Donor-egg cycle saved without a Donor ID — its results cannot be linked to that donor','info');
+  if(rec.type==='FET' && !rec.src_cycle && !rec.opudate && cySrcModeVal!=='none' && !['OD','ED'].includes(rec.protocol)) toast('⚠ Frozen transfer saved without a source pick-up — it will not be tied to its stimulation in Insights','info');
   if(rec.betaresult!=='Positive' && DB.obstetric.some(o=>o.cycleId===rec.id)) toast('Note: a pregnancy record is still linked to this cycle — it is no longer β-hCG Positive','info');
   closeModal('modalCycle');
   // BUGFIX: previously required rec.lmp too, so a positive cycle whose LMP was
@@ -2718,7 +3052,10 @@ function saveObs(){
     lastentry:document.getElementById('ob_lastentry').value||todayStr(),
     followup:document.getElementById('ob_followup').value,
     remarks:document.getElementById('ob_remarks').value,
+    clinical_preg:document.getElementById('ob_clinical_preg').value,
+    sacs:document.getElementById('ob_sacs').value,
   };
+  { const _pri=DB.obstetric.find(o=>o.id===rec.id); if(_pri) Object.keys(_pri).forEach(k=>{ if(!(k in rec)) rec[k]=_pri[k]; }); }   // never drop a field this form does not show
   const idx=DB.obstetric.findIndex(o=>o.id===rec.id);
   if(idx>=0){ DB.obstetric[idx]=rec; toast('Obstetric entry updated','success'); }
   else{ DB.obstetric.push(rec); toast('Entry saved','success'); }
@@ -2829,6 +3166,8 @@ function editCycle(id){
   document.getElementById('cy_status').value=c.status||'';
   document.getElementById('cy_editId').value=c.id;
   Object.entries(V18_FORM_MAP_CYC).forEach(([fid,key])=>{ const el=document.getElementById(fid); if(el) el.value=(c[key]==null?'':c[key]); });
+  cySetAddons(c.addons);
+  cyForceStim=false; cySrcModeVal=''; cySrcPopulate(c.src_cycle||''); cyTypeChange();
   refreshEmbList(); cyEmbSync(); cyPlanReminder(); cyOocyteCheck();
 }
 function delCycle(id){
@@ -2867,7 +3206,7 @@ function delEmbryo(id){ if(!confirm('Delete?')) return; DB.embryo=DB.embryo.filt
 function editObs(id){
   const o=DB.obstetric.find(x=>x.id===id); if(!o) return;
   openModal('modalObs','Edit Obstetric Entry',true);
-  ['patid','outcome','delivdate','sex','bwt','complic','lastentry','followup','remarks'].forEach(k=>{ const el=document.getElementById('ob_'+k); if(el) el.value=o[k]||''; });
+  ['patid','outcome','delivdate','sex','bwt','complic','lastentry','followup','remarks','clinical_preg','sacs'].forEach(k=>{ const el=document.getElementById('ob_'+k); if(el) el.value=o[k]||''; });
   document.getElementById('ob_editId').value=o.id;
   // Set the linked cycle BEFORE obAutoFill so dating derives from the right transfer.
   obAutoFill(o.cycleId||'');
@@ -3028,7 +3367,195 @@ function renderAll(){
 }
 
 // ── RENDER DASHBOARD
+// ══════════════════════════════════════════════════════════════
+// v24 — DASHBOARD: phone numbers, lost-patient logic, call log, storage renewal
+// All derived at read time. No new columns / fields are required, so v23
+// data (and the v23 Apps Script) keep working unchanged.
+// ══════════════════════════════════════════════════════════════
+const LOST_DAYS=60;        // no activity for this many days → "lost"
+const PREG_ANC_DAYS=35;    // open pregnancy with no ANC visit for this long → flagged
+const CALL_SNOOZE_DAYS=7;  // after a logged call, hide patient from Lost/Pregnancy lists for this long
+function jsq(x){ return String(x==null?'':x).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function phoneDigits(m){ return String(m==null?'':m).replace(/\D/g,''); }
+function phoneIntl(d){
+  if(!d) return '';
+  if(d.length===10) return '91'+d;
+  if(d.length===11 && d[0]==='0') return '91'+d.slice(1);
+  return d;
+}
+const WA_ICON='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.100l-.8 1c-.1.200-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.2-.4.200-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300 3 3 0 0 0-.9 2.200c0 1.300.9 2.500 1 2.700.1.200 1.800 2.800 4.400 3.900 1.600.7 2.300.7 3.100.6.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.2-1.200-.1-.1-.3-.2-.5-.3z"/></svg>';
+// Small tap-to-call + WhatsApp line shown under a patient name. msg = optional pre-filled WhatsApp text.
+function phoneHtml(p,msg){
+  const d=phoneDigits(p&&p.mobile);
+  if(!d) return '<div class="dash-phone nonum">no number</div>';
+  const intl=phoneIntl(d);
+  const wa='https://wa.me/'+intl+(msg?('?text='+encodeURIComponent(msg)):'');
+  return '<div class="dash-phone"><a href="tel:+'+intl+'" title="Tap to call">📞 '+escapeHtml(d)+'</a><a class="dash-wa" href="'+wa+'" target="_blank" rel="noopener" title="Open WhatsApp chat">'+WA_ICON+'WhatsApp</a></div>';
+}
+// Standard patient cell for dashboard tables: name + ID + small phone line.
+function patCell(pid,msg){
+  const p=getPatient(pid);
+  return '<strong>'+escapeHtml(p?(p.name||''):'')+'</strong> <span class="text-muted">'+escapeHtml(pid)+'</span>'+phoneHtml(p,msg);
+}
+// Most recent dated activity of any kind for a patient → {d:'YYYY-MM-DD', l:'section label'}
+function lastActivityInfo(p){
+  const pid=String(p.id); const items=[];
+  const add=(d,l)=>{ const iso=toISODate(d); if(iso) items.push({d:iso,l}); };
+  add(p.regdate,'Registration'); add(p.lastvisit,'Patient Visit');
+  DB.cycles.filter(c=>samePat(c.patid,pid)).forEach(c=>{
+    const n='Cycle '+(c.cycno||'');
+    add(c.stimdate,n+' · Stim'); add(c.opudate,n+' · OPU'); add(c.etprepdate,n+' · ET Prep');
+    add(c.etdate,n+' · Transfer'); add(c.betadate,n+' · β-hCG'); add(c.lastvisit,n+' · Visit');
+  });
+  DB.payments.filter(pm=>samePat(pm.patid,pid)).forEach(pm=>add(pm.date,'Payment'));
+  DB.obstetric.filter(o=>samePat(o.patid,pid)).forEach(o=>{ add(o.lastentry,'Obstetric'); add(o.delivdate,'Pregnancy outcome'); });
+  (DB.obsVisits||[]).filter(v=>samePat(v.patid,pid)).forEach(v=>add(v.visitdate,'ANC Visit'));
+  let best=null; items.forEach(i=>{ if(!best||i.d>best.d) best=i; });
+  return best;
+}
+// Delivered / pregnant / other, from the patient's CURRENT pregnancy state.
+//  • Any open episode (or a recent positive β-hCG with no obstetric record) → 'pregnant'
+//  • Latest episode = Full Term OR Preterm Delivery, and no cycle started after it → 'delivered'
+//  • Miscarriage / chemical / IUFD (and everything else) → 'other' (stays in the normal Lost logic)
+function dashPatientState(pid){
+  const eps=DB.obstetric.filter(o=>samePat(o.patid,pid));
+  const open=eps.filter(isEpisodeOpen);
+  if(open.length) return {state:'pregnant',ep:pickActiveObs(open)};
+  const ep=pickActiveObs(eps);
+  if(ep && /Delivery/i.test(String(ep.outcome||''))){
+    const dd=toISODate(ep.delivdate)||episodeEndDate(ep).date||toISODate(ep.lastentry)||'';
+    const newer=DB.cycles.some(c=>samePat(c.patid,pid)&&c.cancelled!=='Y'&&dd&&[c.stimdate,c.opudate,c.etprepdate,c.etdate].some(x=>{ const i=toISODate(x); return i&&i>dd; }));
+    if(!newer) return {state:'delivered',ep,date:dd};
+  }
+  if(hasUnrecordedPositive(pid)){
+    const pos=DB.cycles.filter(c=>samePat(c.patid,pid)&&c.betaresult==='Positive'&&c.cancelled!=='Y').map(c=>toISODate(c.betadate)||toISODate(c.etdate)||'').sort().pop()||'';
+    if(pos && diffDays(pos,todayStr())<=300) return {state:'pregnant',ep:null};
+  }
+  return {state:'other',ep:ep||null};
+}
+// A call logged from the dashboard within the last few days → hide from Lost / Pregnancy lists.
+function callSnoozed(p){
+  const t=todayStr();
+  return (Array.isArray(p.notes_log)?p.notes_log:[]).some(n=>n&&n.src==='Dashboard call'&&toISODate(n.date)&&diffDays(n.date,t)>=0&&diffDays(n.date,t)<CALL_SNOOZE_DAYS);
+}
+function logCall(pid){
+  const p=getPatient(pid); if(!p) return;
+  const txt=prompt('Call remark for '+p.name+' ('+p.id+')\n\ne.g. "Not reachable", "Will visit next week", "Not interested"\n\nThe remark is saved in the patient\'s Important Notes, and the patient is hidden from the Lost / Pregnancy lists for '+CALL_SNOOZE_DAYS+' days.');
+  if(txt===null) return;
+  const t=txt.trim(); if(!t){ toast('Please enter a remark','error'); return; }
+  if(!Array.isArray(p.notes_log)) p.notes_log=[];
+  p.notes_log.push({date:todayStr(),text:'📞 Called: '+t,src:'Dashboard call'});
+  save('patients'); renderAll(); toast('Call logged','success');
+}
+function storageMsg(e){
+  const p=getPatient(e.patid);
+  return 'Dear '+(p?p.name:'')+', your embryo storage at Care & Cure IVF '+(e.renewal?('is due for renewal on '+fmtDate(e.renewal)):'is due for renewal')+'. Please contact us to renew. Thank you.';
+}
+function renewBtns(e){
+  const id=jsq(e.id);
+  return '<button class="btn btn-secondary btn-sm" onclick="renewStorage(\''+id+'\',6)" title="Mark renewed for 6 more months">✔ +6m</button> <button class="btn btn-secondary btn-sm" onclick="renewStorage(\''+id+'\',12)" title="Mark renewed for 12 more months">✔ +12m</button>';
+}
+// Extend a storage batch's renewal date. Counts from the old renewal date (or today if already expired).
+function renewStorage(id,months){
+  const e=DB.embryo.find(x=>String(x.id)===String(id)); if(!e) return;
+  const t=todayStr(); const old=toISODate(e.renewal)||t; const base=old<t?t:old;
+  const nd=addMonths(base,months); if(!nd) return;
+  if(!confirm('Renew embryo storage for '+getPatientName(e.patid)+' ('+e.patid+')?\n\nRenewal date: '+(e.renewal?fmtDate(old):'—')+'  →  '+fmtDate(nd)+'\n\nFee amounts are not changed — update them on the Embryo Storage record if needed.')) return;
+  e.renewal=nd; save('embryo'); renderAll(); toast('Storage renewed until '+fmtDate(nd),'success');
+}
+function renderDashAttention(today){
+  const cutoff=addDays(today,-LOST_DAYS);
+  const lost=[], preg=[], delv=[]; let hidden=0;
+  DB.patients.forEach(p=>{
+    if(p.ltfu) return;                      // already marked Loss to Follow-Up
+    const pid=String(p.id);
+    const st=dashPatientState(pid);
+    // 1) DELIVERED — never "lost"; list separately only if embryos remain in storage
+    if(st.state==='delivered'){
+      DB.embryo.filter(e=>samePat(e.patid,pid)&&esRemaining(e)>0).forEach(e=>delv.push({p,e,date:st.date}));
+      return;
+    }
+    const act=lastActivityInfo(p);
+    // 2) PREGNANT — flag overdue outcome / missed ANC instead of calling them "lost"
+    if(st.state==='pregnant'){
+      const lmp=st.ep?getEpisodeLMP(st.ep):getLMP(pid);
+      const edd=lmp?getEDD(lmp):'';
+      let anc=''; const cand=[];
+      if(st.ep&&st.ep.lastentry) cand.push(toISODate(st.ep.lastentry));
+      (DB.obsVisits||[]).filter(v=>samePat(v.patid,pid)).forEach(v=>cand.push(toISODate(v.visitdate)));
+      if(p.lastvisit) cand.push(toISODate(p.lastvisit));
+      anc=cand.filter(Boolean).sort().pop()||'';
+      const ancDays=anc?diffDays(anc,today):null;
+      let why='';
+      if(edd && edd<today) why='EDD passed '+diffDays(edd,today)+' days ago — outcome not recorded';
+      else if(ancDays===null || ancDays>PREG_ANC_DAYS) why=(ancDays===null?'No ANC visit recorded':'No ANC visit for '+ancDays+' days');
+      if(!why) return;
+      if(callSnoozed(p)){ hidden++; return; }
+      preg.push({p,lmp,edd,anc,why,sev:(edd&&edd<today)?diffDays(edd,today):0,noRec:!st.ep});
+      return;
+    }
+    // 3) everyone else — lost if no activity in LOST_DAYS and no future visit booked
+    if(!act||act.d>=cutoff) return;
+    const nv=getNextVisitInfo(pid);
+    if(nv&&toISODate(nv.date)>=today) return;      // planned break — a visit is already booked
+    if(callSnoozed(p)){ hidden++; return; }
+    lost.push({p,act,days:diffDays(act.d,today),outcome:(st.ep&&isEpisodeClosed(st.ep))?st.ep.outcome:''});
+  });
+
+  // ── Pregnancy outcome overdue
+  const pb=document.querySelector('#dashPregOverdueTable tbody');
+  if(pb){
+    preg.sort((a,b)=>b.sev-a.sev);
+    pb.innerHTML=preg.length?preg.map(r=>{
+      const ga=r.lmp?getGA(r.lmp):'?';
+      const msg='Dear '+(r.p.name||'')+', this is Care & Cure IVF. We would like to check on your pregnancy and follow-up. Please share an update or contact us to schedule your next visit.';
+      return '<tr class="'+(r.sev>0?'alert-row':'alert-amber')+'"><td>'+patCell(r.p.id,msg)+'</td><td>'+ga+(r.edd?'<br><span class="text-muted">EDD '+fmtDate(r.edd)+'</span>':'')+'</td><td>'+(r.anc?fmtDate(r.anc):'Never')+'</td><td class="'+(r.sev>0?'text-red':'text-amber')+' fw600">'+escapeHtml(r.why)+(r.noRec?'<br><span class="text-muted">positive β-hCG, no obstetric record</span>':'')+'</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="logCall(\''+jsq(r.p.id)+'\')">📞 Log call</button></td></tr>';
+    }).join(''):'<tr><td colspan="5" class="tbl-empty">No overdue pregnancies 👍</td></tr>';
+  }
+
+  // ── Delivered, embryos still in storage (one row per storage batch)
+  const db=document.querySelector('#dashDelivEmbTable tbody');
+  if(db){
+    delv.forEach(r=>{ const rd=toISODate(r.e.renewal); r.days=rd?diffDays(today,rd):99999; });
+    delv.sort((a,b)=>a.days-b.days);
+    db.innerHTML=delv.length?delv.map(r=>{
+      const e=r.e; const days=r.days;
+      const st=days===99999?'<span class="text-muted">no renewal date</span>':(days<0?'<span class="text-red fw600">EXPIRED '+(-days)+' d ago</span>':'<span class="'+(days<=30?'text-amber':'')+' fw600">'+days+' days</span>');
+      return '<tr class="'+(days<0?'alert-row':days<=30?'alert-amber':'')+'"><td>'+patCell(e.patid,storageMsg(e))+'</td><td>'+(r.date?fmtDate(r.date):'—')+'</td><td><strong>'+esRemaining(e)+'</strong> / '+(e.total||0)+'</td><td>'+(e.vial||'—')+(e.strawcolor?' &nbsp;'+strawChip(e.strawcolor):'')+'</td><td>'+(e.renewal?fmtDate(e.renewal):'—')+'</td><td>'+st+'</td><td class="text-red fw600">'+inr(e.feedue)+'</td><td style="white-space:nowrap">'+renewBtns(e)+'</td></tr>';
+    }).join(''):'<tr><td colspan="8" class="tbl-empty">No delivered patients with embryos in storage</td></tr>';
+    const c=document.getElementById('cnt_delv'); if(c) c.textContent=delv.length?String(new Set(delv.map(r=>canonPatId(r.p.id))).size):'';
+  }
+
+  // ── Lost patients, triaged (most recoverable first)
+  const lb=document.querySelector('#dashLostPatientsTable tbody');
+  if(lb){
+    lost.sort((a,b)=>a.days-b.days);
+    const tri=d=>d<=90?['tri-a','61–90 d']:d<=180?['tri-b','91–180 d']:['tri-c','>180 d'];
+    const n1=lost.filter(r=>r.days<=90).length, n2=lost.filter(r=>r.days>90&&r.days<=180).length, n3=lost.filter(r=>r.days>180).length;
+    const sm=document.getElementById('dashLostSummary');
+    if(sm) sm.innerHTML='<span class="tri tri-a">61–90 days: '+n1+'</span> &nbsp;<span class="tri tri-b">91–180 days: '+n2+'</span> &nbsp;<span class="tri tri-c">&gt;180 days: '+n3+'</span>'+
+      ' &nbsp;·&nbsp; Delivered patients are excluded; miscarriage / chemical / IUFD patients stay on this list.'+(hidden?(' &nbsp;·&nbsp; '+hidden+' hidden for '+CALL_SNOOZE_DAYS+' days after a logged call.'):'');
+    lb.innerHTML=lost.length?lost.map(r=>{
+      const t=tri(r.days);
+      const msg='Dear '+(r.p.name||'')+', this is Care & Cure IVF. We have not seen you for a while and would like to check how you are doing. Please contact us to schedule a visit.';
+      const oc=r.outcome?' <span class="chip" style="background:#fde2e2;color:#c62828">'+escapeHtml(r.outcome)+'</span>':'';
+      const id=jsq(r.p.id);
+      return '<tr class="alert-row"><td>'+patCell(r.p.id,msg)+'</td><td>'+fmtDate(r.act.d)+'</td><td><span class="tri '+t[0]+'">'+r.days+' days</span></td><td><span class="chip">'+escapeHtml(r.act.l)+'</span>'+oc+'</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="logCall(\''+id+'\')">📞 Log call</button> <button class="btn btn-secondary btn-sm" onclick="openLTFU(\''+id+'\')" title="Mark as Loss to Follow-Up">Mark LTFU</button></td></tr>';
+    }).join(''):'<tr><td colspan="5" class="tbl-empty">No lost patients — everyone has been seen within 2 months 👍</td></tr>';
+  }
+}
+// Fill the little count badges on dashboard section headers.
+function updateDashCounts(){
+  const map={cnt_today:'dashTodayTable',cnt_beta:'dashBetaTable',cnt_stim:'dashStimTable',cnt_etprep:'dashEtprepTable',cnt_pay:'dashPayTable',cnt_obs:'dashObsTable',cnt_storage:'dashStorageTable',cnt_overdue:'dashOverdueVisitsTable',cnt_upcoming:'dashUpcomingVisitsTable',cnt_preg:'dashPregOverdueTable',cnt_lost:'dashLostPatientsTable'};
+  Object.keys(map).forEach(k=>{
+    const el=document.getElementById(k); if(!el) return;
+    const rows=Array.from(document.querySelectorAll('#'+map[k]+' tbody tr')).filter(r=>!r.querySelector('.tbl-empty'));
+    el.textContent=rows.length?String(rows.length):'';
+  });
+}
+
 function renderDashboard(){
+  try{ renderHystDash(); }catch(e){ console.error(e); }
   const today=todayStr();
   const now=new Date();
 
@@ -3058,44 +3585,44 @@ function renderDashboard(){
     const proc=c.opudate===today?'OPU / Pick-Up':'Transfer (ET/FET)';
     const time=c.opudate===today?fmtTime(c.oputime):fmtTime(c.ettime);
     const st=cycleStatus(c);
-    return `<tr><td><strong>${getPatientName(c.patid)}</strong><br><span class="text-muted">${c.patid}</span></td><td>${proc}</td><td><strong>${time||'—'}</strong></td><td>${statusBadge(st)}</td></tr>`;
+    return `<tr><td>${patCell(c.patid)}</td><td>${proc}</td><td><strong>${time||'—'}</strong></td><td>${statusBadge(st)}</td></tr>`;
   }).join('');
 
   // Beta today
   const betaCycles=DB.cycles.filter(c=>c.betadate===today&&c.cancelled!=='Y');
   const bbody=document.querySelector('#dashBetaTable tbody');
   if(!betaCycles.length){ bbody.innerHTML=`<tr><td colspan="3" class="tbl-empty">No beta tests today</td></tr>`; }
-  else bbody.innerHTML=betaCycles.map(c=>`<tr class="alert-amber"><td><strong>${getPatientName(c.patid)}</strong> <span class="text-muted">${c.patid}</span></td><td>${fmtDate(c.etdate)}</td><td>Cycle ${c.cycno} Att ${c.attempt}</td></tr>`).join('');
+  else bbody.innerHTML=betaCycles.map(c=>`<tr class="alert-amber"><td>${patCell(c.patid)}</td><td>${fmtDate(c.etdate)}</td><td>Cycle ${c.cycno} Att ${c.attempt}</td></tr>`).join('');
 
   // In stimulation
   const stimCycles=DB.cycles.filter(c=>c.cancelled!=='Y'&&c.stimdate&&!c.opudate);
   const sbody=document.querySelector('#dashStimTable tbody');
   if(!stimCycles.length) sbody.innerHTML=`<tr><td colspan="3" class="tbl-empty">None</td></tr>`;
-  else sbody.innerHTML=stimCycles.map(c=>{ const day=diffDays(c.stimdate,today)+1; return `<tr><td><strong>${getPatientName(c.patid)}</strong> <span class="text-muted">${c.patid}</span></td><td>${fmtDate(c.stimdate)}</td><td><span class="badge badge-ongoing">Day ${day}</span></td></tr>`; }).join('');
+  else sbody.innerHTML=stimCycles.map(c=>{ const day=diffDays(c.stimdate,today)+1; return `<tr><td>${patCell(c.patid)}</td><td>${fmtDate(c.stimdate)}</td><td><span class="badge badge-ongoing">Day ${day}</span></td></tr>`; }).join('');
 
   // In ET prep
   const etpCycles=DB.cycles.filter(c=>c.cancelled!=='Y'&&c.etprepdate&&!c.etdate);
   const epbody=document.querySelector('#dashEtprepTable tbody');
   if(!etpCycles.length) epbody.innerHTML=`<tr><td colspan="3" class="tbl-empty">None</td></tr>`;
-  else epbody.innerHTML=etpCycles.map(c=>{ const day=diffDays(c.etprepdate,today)+1; return `<tr><td><strong>${getPatientName(c.patid)}</strong> <span class="text-muted">${c.patid}</span></td><td>${fmtDate(c.etprepdate)}</td><td><span class="badge badge-planned">Day ${day}</span></td></tr>`; }).join('');
+  else epbody.innerHTML=etpCycles.map(c=>{ const day=diffDays(c.etprepdate,today)+1; return `<tr><td>${patCell(c.patid)}</td><td>${fmtDate(c.etprepdate)}</td><td><span class="badge badge-planned">Day ${day}</span></td></tr>`; }).join('');
 
   // Payment dues
-  const duesPatients=DB.patients.filter(p=>getBalance(p.id)>0);
+  const duesPatients=DB.patients.filter(p=>getBalance(p.id)>0).sort((x,y)=>getBalance(y.id)-getBalance(x.id));
   const pbody=document.querySelector('#dashPayTable tbody');
   if(!duesPatients.length) pbody.innerHTML=`<tr><td colspan="4" class="tbl-empty">No outstanding dues</td></tr>`;
-  else pbody.innerHTML=duesPatients.slice(0,8).map(p=>{ const bal=getBalance(p.id); return `<tr class="${bal>50000?'alert-row':''}"><td><strong>${p.name}</strong> <span class="text-muted">${p.id}</span></td><td>${inr(getPackage(p.id))}</td><td>${inr(getTotalPaid(p.id))}</td><td class="text-red fw600">${inr(bal)}</td></tr>`; }).join('');
+  else pbody.innerHTML=duesPatients.map(p=>{ const bal=getBalance(p.id); return `<tr class="${bal>50000?'alert-row':''}"><td>${patCell(p.id,'Dear '+(p.name||'')+', this is a gentle reminder from Care & Cure IVF that a balance of '+inr(bal)+' is pending on your treatment account. Kindly clear it at your earliest convenience. Thank you.')}</td><td>${inr(getPackage(p.id))}</td><td>${inr(getTotalPaid(p.id))}</td><td class="text-red fw600">${inr(bal)}</td></tr>`; }).join('');
 
   // Obstetric follow-up
   const obsDue=DB.obstetric.filter(o=>{ if(!isEpisodeOpen(o)) return false; const _p=getPatient(o.patid); if(_p&&_p.ltfu) return false; if(!o.lastentry) return true; return diffDays(o.lastentry,today)>30||(o.followup&&o.followup<=today); });
   const obody=document.querySelector('#dashObsTable tbody');
   if(!obsDue.length) obody.innerHTML=`<tr><td colspan="3" class="tbl-empty">All up to date</td></tr>`;
-  else obody.innerHTML=obsDue.map(o=>{ const lmp=getEpisodeLMP(o); return `<tr class="alert-amber"><td><strong>${getPatientName(o.patid)}</strong> <span class="text-muted">${o.patid}</span></td><td>${lmp?getGA(lmp):'?'}</td><td>${o.lastentry?fmtDate(o.lastentry):'Never'}</td></tr>`; }).join('');
+  else obody.innerHTML=obsDue.map(o=>{ const lmp=getEpisodeLMP(o); return `<tr class="alert-amber"><td>${patCell(o.patid)}</td><td>${lmp?getGA(lmp):'?'}</td><td>${o.lastentry?fmtDate(o.lastentry):'Never'}</td></tr>`; }).join('');
 
   // Storage renewals
   const storDue=DB.embryo.filter(e=>{ if(!e.renewal) return false; if(esRemaining(e)<=0) return false; const days=diffDays(today,e.renewal); return days<=30; });
   const stbody=document.querySelector('#dashStorageTable tbody');
-  if(!storDue.length) stbody.innerHTML=`<tr><td colspan="6" class="tbl-empty">No renewals due in 30 days</td></tr>`;
-  else stbody.innerHTML=storDue.map(e=>{ const days=diffDays(today,e.renewal); const cls=days<0?'alert-row':days<=7?'alert-amber':''; return `<tr class="${cls}"><td><strong>${getPatientName(e.patid)}</strong> <span class="text-muted">${e.patid}</span></td><td>${e.total||0}</td><td>${e.vial||'—'}${e.strawcolor?' &nbsp;'+strawChip(e.strawcolor):''}</td><td>${fmtDate(e.renewal)}</td><td class="${days<0?'text-red':'text-amber'} fw600">${days<0?'EXPIRED':days+' days'}</td><td class="text-red fw600">${inr(e.feedue)}</td></tr>`; }).join('');
+  if(!storDue.length) stbody.innerHTML=`<tr><td colspan="7" class="tbl-empty">No renewals due in 30 days</td></tr>`;
+  else stbody.innerHTML=storDue.map(e=>{ const days=diffDays(today,e.renewal); const cls=days<0?'alert-row':days<=7?'alert-amber':''; return `<tr class="${cls}"><td>${patCell(e.patid,storageMsg(e))}</td><td>${e.total||0}</td><td>${e.vial||'—'}${e.strawcolor?' &nbsp;'+strawChip(e.strawcolor):''}</td><td>${fmtDate(e.renewal)}</td><td class="${days<0?'text-red':'text-amber'} fw600">${days<0?'EXPIRED':days+' days'}</td><td class="text-red fw600">${inr(e.feedue)}</td><td>${renewBtns(e)}</td></tr>`; }).join('');
 
   // ── Overdue & Upcoming Visits — now uses the canonical getNextVisitInfo()
   // resolver so the priority hierarchy lives in exactly one place.
@@ -3120,54 +3647,16 @@ function renderDashboard(){
   overdueRows.sort((a,b)=>b.days-a.days);
   const ovbody=document.querySelector('#dashOverdueVisitsTable tbody');
   if(!overdueRows.length) ovbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No overdue visits</td></tr>`;
-  else ovbody.innerHTML=overdueRows.map(r=>`<tr class="alert-row"><td><strong>${r.name}</strong> <span class="text-muted">${r.patid}</span></td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="text-red fw600">${r.days} days overdue</td><td>${editBtn(r)}</td></tr>`).join('');
+  else ovbody.innerHTML=overdueRows.map(r=>`<tr class="alert-row"><td>${patCell(r.patid)}</td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="text-red fw600">${r.days} days overdue</td><td>${editBtn(r)}</td></tr>`).join('');
 
   upcomingRows.sort((a,b)=>a.days-b.days);
   const upbody=document.querySelector('#dashUpcomingVisitsTable tbody');
   if(!upcomingRows.length) upbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No visits in the next 7 days</td></tr>`;
-  else upbody.innerHTML=upcomingRows.map(r=>`<tr class="alert-green"><td><strong>${r.name}</strong> <span class="text-muted">${r.patid}</span></td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="${r.days===0?'text-red fw600':'text-amber fw600'}">${r.days===0?'TODAY':r.days+' days'}</td><td>${editBtn(r)}</td></tr>`).join('');
+  else upbody.innerHTML=upcomingRows.map(r=>`<tr class="alert-green"><td>${patCell(r.patid)}</td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="${r.days===0?'text-red fw600':'text-amber fw600'}">${r.days===0?'TODAY':r.days+' days'}</td><td>${editBtn(r)}</td></tr>`).join('');
 
-  // ── Lost Patients (no activity > 60 days across all sections)
-  // "Last activity" = max of: regdate, lastvisit (patient), latest cycle date, latest payment date, obs lastentry, cycle lastvisit
-  const cutoff=addDays(today,-60);
-  const lostRows=[];
-  DB.patients.forEach(p=>{
-    if(p.ltfu) return;   // Loss to Follow-Up — excluded from lost-patients register
-    const pid=String(p.id);
-    const dates=[];
-    if(p.regdate) dates.push(p.regdate);
-    if(p.lastvisit) dates.push(p.lastvisit);
-    // Cycle dates
-    DB.cycles.filter(c=>samePat(c.patid,pid)).forEach(c=>{
-      ['stimdate','opudate','etprepdate','etdate','betadate','lastvisit'].forEach(k=>{ if(c[k]) dates.push(c[k]); });
-    });
-    // Payment dates
-    DB.payments.filter(pm=>samePat(pm.patid,pid)).forEach(pm=>{ if(pm.date) dates.push(pm.date); });
-    // Obstetric lastentry
-    DB.obstetric.filter(o=>samePat(o.patid,pid)).forEach(o=>{ if(o.lastentry) dates.push(o.lastentry); });
-    if(!dates.length) return;
-    const validDates=dates.map(d=>toISODate(d)).filter(Boolean);
-    if(!validDates.length) return;
-    validDates.sort();
-    const lastDate=validDates[validDates.length-1];
-    if(lastDate<cutoff){
-      const daysSince=diffDays(lastDate,today);
-      // Determine which section had the last activity
-      let lastSection='Registration';
-      let maxD=p.regdate||'';
-      DB.cycles.filter(c=>samePat(c.patid,pid)).forEach(c=>{
-        ['stimdate','opudate','etdate','lastvisit'].forEach(k=>{ if(c[k]&&c[k]>maxD){ maxD=c[k]; lastSection=`Cycle ${c.cycno}`; }});
-      });
-      DB.payments.filter(pm=>samePat(pm.patid,pid)).forEach(pm=>{ if(pm.date&&pm.date>maxD){ maxD=pm.date; lastSection='Payment'; }});
-      DB.obstetric.filter(o=>samePat(o.patid,pid)).forEach(o=>{ if(o.lastentry&&o.lastentry>maxD){ maxD=o.lastentry; lastSection='Obstetric'; }});
-      if(p.lastvisit&&p.lastvisit>maxD){ maxD=p.lastvisit; lastSection='Patient Visit'; }
-      lostRows.push({name:p.name,id:p.id,mobile:p.mobile||'—',lastDate,daysSince,lastSection});
-    }
-  });
-  lostRows.sort((a,b)=>b.daysSince-a.daysSince);
-  const lbody=document.querySelector('#dashLostPatientsTable tbody');
-  if(!lostRows.length) lbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No lost patients — all patients seen within 2 months 👍</td></tr>`;
-  else lbody.innerHTML=lostRows.map(r=>`<tr class="alert-row"><td><strong>${r.name}</strong> <span class="text-muted">${r.id}</span></td><td>${r.mobile}</td><td>${fmtDate(r.lastDate)}</td><td class="text-red fw600">${r.daysSince} days</td><td><span class="chip">${r.lastSection}</span></td></tr>`).join('');
+  // ── v24: Pregnancy-overdue, Delivered-with-embryos and Lost lists (see renderDashAttention)
+  try{ renderDashAttention(today); }catch(e){ console.error('renderDashAttention',e); }
+  try{ updateDashCounts(); }catch(e){ console.error(e); }
 }
 
 // ── RENDER PATIENTS
@@ -3291,7 +3780,7 @@ function renderCycles(){
     }
     return `<tr class="${rowcls}">
       <td><strong>${getPatientName(c.patid)}</strong><br><span class="text-muted">${c.patid}</span></td>
-      <td>${c.cycno}</td><td>${c.attempt}</td><td>${c.type||'—'}</td><td>${c.protocol||'—'}</td>
+      <td>${c.cycno}</td><td>${c.attempt}</td><td>${c.type||'—'}${(c.type==='FET'&&!c.opudate&&!['OD','ED'].includes(c.protocol))?(c.src_cycle?(c.src_cycle==='ELSEWHERE'?' <span title="Pick-up done elsewhere">🔗</span>':' <span title="Linked to its source pick-up">🔗</span>'):' <span title="Not linked to a source pick-up" style="color:#ca6702">⚠</span>'):''}</td><td>${c.protocol||'—'}</td>
       <td>${fmtDate(c.stimdate)||'—'}</td><td>${fmtDate(c.opudate)||'—'}</td><td>${fmtTime(c.oputime)||'—'}</td>
       <td>${c.created||'—'}</td><td>${fmtDate(c.etprepdate)||'—'}</td>
       <td>${fmtDate(c.etdate)||'—'}</td><td>${fmtTime(c.ettime)||'—'}</td>
@@ -4330,7 +4819,7 @@ function toCSVRow(arr){ return arr.map(v=>{ const s=String(v??''); return s.incl
 function exportCSV(store){
   const HEADERS={
     patients:['ID','Name','Mobile','Blood Grp F','Blood Grp M','Notes','Reg Date','Semen Freezing','Last Visit','Next Visit'],
-    cycles:['PatID','Name','Cycle','Attempt','Type','Protocol','Inj Brand','Daily Dose','Total Dose','Stim Date','Stim Time','OPU Date','OPU Time','Oocytes','MII','Created','Frozen','ET Prep','ET Date','ET Time','Transferred','Before','Remaining','LMP','Beta Date','Beta Result','Clin Rmk','Complic','Package','Cancelled','Status','Notes','Last Visit','Next Visit','M1','GV','Degenerated','D3','2PN'],
+    cycles:['PatID','Name','Cycle','Attempt','Type','Protocol','Inj Brand','Daily Dose','Total Dose','Stim Date','Stim Time','OPU Date','OPU Time','Oocytes','MII','Created','Frozen','ET Prep','ET Date','ET Time','Transferred','Before','Remaining','LMP','Beta Date','Beta Result','Clin Rmk','Complic','Package','Cancelled','Status','Notes','Last Visit','Next Visit','M1','GV','Degenerated','D3','2PN','Stim Type','Endo Prep','Add-ons','Add-on Other'],
     payments:['PatID','Name','Date','Receipt','Package','Amount Paid','Balance Due','Method','Ref','Category','Remarks','Cleared'],
     embryo:['PatID','Name','Total','Grade','Start Date','Renewal','Annual Fee','Fee Paid','Fee Due','Status','Vial','Straw Colour','Discarded','Discard Date','Remaining','Oocyte Img','Embryo Img','Remarks'],
     obstetric:['PatID','Name','LMP','EDD','GA','Outcome','Delivery Date','Sex','Birth Wt','Complic','Balance','Storage Renewal','Last Entry','Follow-up','Remarks'],
@@ -4340,7 +4829,7 @@ function exportCSV(store){
   const ROWS={
     patients: DB.patients.map(p=>[p.id,p.name,p.mobile||'',p.bgf||'',p.bgm||'',p.notes||'',p.regdate||'',p.semen_freezing||'No',p.lastvisit||'',p.nextvisit||'']),
     donors: DB.donors.map(d=>[d.id||'',d.name||'',d.bg||'',d.age||'',d.agent||'',d.opudate||'',d.oocytes||'',d.m2||'',d.payment||'',d.paymethod||'',d.injby||'',d.pat1||'',d.pat2||'',d.pat3||'',d.status||'',d.notes||'']),
-    cycles: DB.cycles.map(c=>[c.patid,getPatientName(c.patid),c.cycno,c.attempt,c.type||'',c.protocol||'',c.injbrand||'',c.dailydose||'',c.totaldose||'',c.stimdate||'',c.stimtime||'',c.opudate||'',c.oputime||'',c.oocytes||'',c.mii||'',c.created||'',c.frozen||'',c.etprepdate||'',c.etdate||'',c.ettime||'',c.transferred||'',c.before||'',c.remaining||'',c.lmp||'',c.betadate||'',c.betaresult||'',c.clinrmk||'',c.complic||'',c.package||'',c.cancelled||'N',cycleStatus(c),c.notes||'',c.lastvisit||'',c.nextvisit||'',c.m1||'',c.gv||'',c.degen||'',c.d3||'',c.fertilized||'']),
+    cycles: DB.cycles.map(c=>[c.patid,getPatientName(c.patid),c.cycno,c.attempt,c.type||'',c.protocol||'',c.injbrand||'',c.dailydose||'',c.totaldose||'',c.stimdate||'',c.stimtime||'',c.opudate||'',c.oputime||'',c.oocytes||'',c.mii||'',c.created||'',c.frozen||'',c.etprepdate||'',c.etdate||'',c.ettime||'',c.transferred||'',c.before||'',c.remaining||'',c.lmp||'',c.betadate||'',c.betaresult||'',c.clinrmk||'',c.complic||'',c.package||'',c.cancelled||'N',cycleStatus(c),c.notes||'',c.lastvisit||'',c.nextvisit||'',c.m1||'',c.gv||'',c.degen||'',c.d3||'',c.fertilized||'',c.stim_type||'',c.endo_prep||'',c.addons||'',c.addon_other||'']),
     payments: DB.payments.map(p=>[p.patid,getPatientName(p.patid),p.date||'',p.receipt||'',p.package||'',p.amount||'',getBalance(p.patid)||0,p.method||'',p.ref||'',p.category||'',p.remarks||'',p.cleared||'']),
     embryo: DB.embryo.map(e=>[e.patid,getPatientName(e.patid),e.total||'',e.grade||'',e.startdate||'',e.renewal||'',e.fee||'',e.feepaid||'',((+e.fee||0)-(+e.feepaid||0))||'',e.status||'',e.vial||'',e.strawcolor||'',e.discarded||0,e.discarddate||'',e.remaining||'',e.oocimg||'',e.embimg||'',e.remarks||'']),
     obstetric: DB.obstetric.map(o=>{ const lmp=getEpisodeLMP(o); return [o.patid,getPatientName(o.patid),lmp||'',lmp?getEDD(lmp):'',episodeGAInfo(o).text,o.outcome||'',o.delivdate||'',o.sex||'',o.bwt||'',o.complic||'',getBalance(o.patid)||'',getStorageRenewal(o.patid)||'',o.lastentry||'',o.followup||'',o.remarks||'']; }),
@@ -4627,7 +5116,7 @@ function insBuild(){
     else { const days={'12m':365,'6m':182,'90d':90}[fromSel]||0; d.setDate(d.getDate()-days); from=d.toISOString().slice(0,10); }
   }
   const all=DB.cycles||[];
-  const cycles=all.filter(c=>!(exclCancel&&c.cancelled==='Y')).filter(c=>{ if(!from) return true; const r=insRef(c); return r&&r>=from; });
+  const cycles=all.filter(c=>!(exclCancel&&c.cancelled==='Y'&&!c.opudate)).filter(c=>{ if(!from) return true; const r=insRef(c); return r&&r>=from; });
   // obstetric linkage
   const obByCycle={}, unlinkedByPat={};
   (DB.obstetric||[]).forEach(o=>{
@@ -4637,18 +5126,26 @@ function insBuild(){
   const posByPat={}; all.forEach(c=>{ if(c.betaresult==='Positive'&&c.cancelled!=='Y'){ const k=canonPatId(c.patid); posByPat[k]=(posByPat[k]||0)+1; } });
   const etDatesByPat={}; all.forEach(c=>{ if(c.etdate){ const k=canonPatId(c.patid); (etDatesByPat[k]=etDatesByPat[k]||[]).push(toISODate(c.etdate)); } });
   Object.values(etDatesByPat).forEach(a=>a.sort());
+  // v22: resolve each frozen transfer to the pick-up record it is linked to (follows a chain to the root)
+  const _byId=new Map(all.map(c=>[c.id,c]));
+  const _resolveSrc=c=>{ let cur=c,h=0; while(cur&&cur.src_cycle&&cur.src_cycle!==CY_ELSEWHERE&&h<4){ cur=_byId.get(cur.src_cycle); h++; } return (cur&&cur!==c&&!(cur.src_cycle&&cur.src_cycle!==CY_ELSEWHERE&&false))?cur:null; };
   const E=cycles.map(c=>{
     const p=getPatient(c.patid), pc=canonPatId(c.patid), dref=insRef(c);
     const e={c,p,pc,id:c.id};
     e.hasOPU=!!c.opudate;
-    e.prot=String(c.protocol||'').toUpperCase();
+    e.srcC=(c.src_cycle&&c.src_cycle!==CY_ELSEWHERE&&!c.opudate)?_resolveSrc(c):null;     // linked source pick-up (if any)
+    e.elsewhere=(c.src_cycle===CY_ELSEWHERE&&!c.opudate);
+    e.prot=String((e.srcC&&e.srcC.protocol)||c.protocol||'').toUpperCase();    // a linked transfer takes its oocyte source from the pick-up
+    e.donorKey=String(c.donorid||c.donorname||(e.srcC&&(e.srcC.donorid||e.srcC.donorname))||'').trim();
+    e.odSource=String(c.od_source||(e.srcC&&e.srcC.od_source)||'').trim(); e.odState=String(c.od_state||(e.srcC&&e.srcC.od_state)||'').trim();
     e.src=INS_SRC[e.prot]||'Protocol not recorded';
     e.selfEggs=(e.prot==='SELF'||e.prot==='SD');
     e.evaluable=(c.betaresult==='Positive'||c.betaresult==='Negative');
     e.pos=c.betaresult==='Positive';
     e.isET=e.evaluable||!!(c.etdate&&+c.transferred>0);
+    if(exclCancel&&c.cancelled==='Y'){ e.evaluable=false; e.pos=false; e.isET=false; e.pickupOnly=true; }   // transfer cancelled but the pick-up happened: counts as a pick-up only
     e.type=c.type||insDeriveType(c)||'Not recorded';
-    e.age=ageAt(p,dref); e.ageBand=ageBand(e.age);
+    e.age=ageAt(p,(e.selfEggs&&e.srcC&&insRef(e.srcC))||dref); e.ageBand=ageBand(e.age);   // own eggs: age at the pick-up, even for a frozen transfer
     e.amhBand=patAmhBand(p)||'AMH not recorded';
     e.nT=+c.transferred||0;
     e.dayInferred=false;
@@ -4667,8 +5164,9 @@ function insBuild(){
     e.lost=['Miscarriage','IUFD','Ectopic'].includes(oc);
     // clinical pregnancy: explicit field wins; else infer
     e.cl=null; e.clInferred=false;
-    if(c.clinical_preg==='Yes') e.cl=true;
-    else if(c.clinical_preg==='No'||c.clinical_preg==='Biochemical only') e.cl=false;
+    const cpv=(ob&&ob.clinical_preg)||c.clinical_preg;      // obstetric entry first, older cycle-log value as fallback
+    if(cpv==='Yes') e.cl=true;
+    else if(cpv==='No'||cpv==='Biochemical only') e.cl=false;
     else if(e.evaluable&&!e.pos) e.cl=false;
     else if(e.pos){
       let ev=false;
@@ -4679,16 +5177,25 @@ function insBuild(){
       }
       if(ev){ e.cl=true; e.clInferred=true; }
     }
-    const sacs=parseInt(c.sacs);
+    const sacs=parseInt((ob&&ob.sacs)||c.sacs);
     e.multi=e.pos&&((sacs>=2)||(ob&&/twin|triplet/i.test(String(ob.sex||'')+' '+String(ob.remarks||'')))||/TWIN|TRIPLET/i.test(String(c.notes||'')));
     return e;
   });
   // stimulation (OPU) groups: a stim = a patient+OPU date; later transfers from the same cycle number attach to it
   const stims=new Map(), byPatCyc={};
-  E.forEach(e=>{ if(!e.hasOPU) return; const k=e.pc+'|'+toISODate(e.c.opudate); if(stims.has(k)) return;
-    const c=e.c; const st={key:k,e,c,pc:e.pc,transfers:[],oo:insNum(c.oocytes),m2:insNum(c.mii),m1:insNum(c.m1),gv:insNum(c.gv),dg:insNum(c.degen),pn:insNum(c.fertilized),d3:insNum(c.d3),bl:insNum(c.blasts),cr:insNum(c.created),fz:insNum(c.frozen),cost:insCost(c)};
+  E.forEach(e=>{ if(!e.hasOPU||e.srcC) return; const k=e.pc+'|'+toISODate(e.c.opudate); if(stims.has(k)) return;
+    const c=e.c; const dn=(e.prot==='OD'||e.prot==='ED'); const st={key:k,e,c,pc:e.pc,transfers:[],oo:insNum(c.oocytes),m2:insNum(c.mii),m1:dn?null:insNum(c.m1),gv:dn?null:insNum(c.gv),dg:dn?null:insNum(c.degen),pn:dn?null:insNum(c.fertilized),d3:dn?null:insNum(c.d3),bl:insNum(c.blasts),cr:insNum(c.created),fz:insNum(c.frozen),cost:dn?null:insCost(c)};   // donor cycles: no stimulation / 2PN / D3 / cost in any analysis
     stims.set(k,st); byPatCyc[e.pc+'|'+(+c.cycno||0)]=st; });
-  E.forEach(e=>{ if(!e.isET) return; const st=e.hasOPU?stims.get(e.pc+'|'+toISODate(e.c.opudate)):byPatCyc[e.pc+'|'+(+e.c.cycno||0)]; e.stim=st||null; if(st) st.transfers.push(e); });
+  E.forEach(e=>{ if(!e.isET) return;
+    let st=null;
+    if(e.srcC){ st=e.srcC.opudate?(stims.get(e.pc+'|'+toISODate(e.srcC.opudate))||null):null; }     // explicit link wins
+    else if(e.elsewhere){ st=null; }
+    else {
+      st=e.hasOPU?stims.get(e.pc+'|'+toISODate(e.c.opudate)):byPatCyc[e.pc+'|'+(+e.c.cycno||0)];
+      const fa=cySrcFamily(st&&st.e.prot), fb=cySrcFamily(e.prot);
+      if(st&&fa&&fb&&fa!==fb){ st=null; e.srcMismatch=true; }     // never credit a transfer to a pick-up of a different oocyte source
+    }
+    e.stim=st||null; if(st) st.transfers.push(e); });
   stims.forEach(st=>{ st.ev=st.transfers.filter(t=>t.evaluable); st.anyPos=st.ev.some(t=>t.pos); st.anyViable=st.ev.some(t=>t.viable); st.anyLB=st.ev.some(t=>t.lb); st.anyCl=st.ev.some(t=>t.cl===true); });
   return {E,stims:[...stims.values()],all,cycles};
 }
@@ -4764,14 +5271,17 @@ function insBracketSection(M,kind){
   const gE=insGroup(ET,keyE), gS=insGroup(S,s=>keyE(s.e));
   const keys=new Set([...gE.keys(),...gS.keys()]);
   const patSet=insGroup(M.E.filter(e=>e.selfEggs),keyE);
+  const odPc=new Set(M.E.filter(e=>e.prot==='OD').map(e=>e.pc)), odConc=new Set(M.E.filter(e=>e.prot==='OD'&&e.isET&&e.pos).map(e=>e.pc));
   const rows=insOrder(keys,order).map(k=>{
     const ets=gE.get(k)||[], ss=gS.get(k)||[], a=insAggET(ets), evS=ss.filter(s=>s.ev.length);
-    const pts=new Set((patSet.get(k)||[]).map(e=>e.pc)).size;
-    return [escapeHtml(k),pts,ss.length,fNum(insMean(ss,s=>s.oo),1),fNum(insMean(ss,s=>s.m2),1)].concat(insEtCells(a)).concat([fPct(evS.filter(s=>s.anyPos).length,evS.length),fPct(evS.filter(s=>s.anyViable).length,evS.length)]);
+    const ptSet=new Set((patSet.get(k)||[]).map(e=>e.pc)), pts=ptSet.size;
+    const moved=[...ptSet].filter(pc=>odPc.has(pc)), movedC=moved.filter(pc=>odConc.has(pc)).length;
+    const movedCell=pts?(moved.length+' of '+pts+(moved.length?` <span style="color:#8a97a3;font-size:.72rem">(${movedC} conceived with donor eggs — <b>not</b> counted in this row)</span>`:'')):'—';
+    return [escapeHtml(k),pts,ss.length,fNum(insMean(ss,s=>s.oo),1),fNum(insMean(ss,s=>s.m2),1)].concat(insEtCells(a)).concat([fPct(evS.filter(s=>s.anyPos).length,evS.length),fPct(evS.filter(s=>s.anyViable).length,evS.length),movedCell]);
   });
-  const head=[isAge?'Female age':'AMH bracket','Patients','OPUs','Avg oocytes','Avg M2'].concat(INS_ET_HEAD).concat(['β-hCG + per OPU (cumulative)','Ongoing + delivered per OPU']);
+  const head=[isAge?'Female age':'AMH bracket','Patients','OPUs','Avg oocytes','Avg M2'].concat(INS_ET_HEAD).concat(['β-hCG + per OPU (cumulative)','Ongoing + delivered per OPU','Went on to donor oocytes']);
   return insCard(isAge?'🎂 Success by female age':'🧪 Success by AMH','Own-oocyte cycles (SELF / SD). '+(isAge?'Age is on the OPU date (SART brackets).':'AMH from the numeric value, else the bracket chosen at registration.'),
-    insTbl(head,rows,(isAge?'Age needs "Female Age at Registration" on the patient — older patients show under <i>Age not recorded</i> until back-filled (see completeness list below).':'Patients without an AMH show under <i>AMH not recorded</i>.')+' Donor-oocyte cycles are excluded because the donor\'s age/AMH, not the recipient\'s, drives their result.'));
+    insTbl(head,rows,(isAge?'Age needs "Female Age at Registration" on the patient — older patients show under <i>Age not recorded</i> until back-filled (see completeness list below).':'Patients without an AMH show under <i>AMH not recorded</i>.')+' Donor-oocyte cycles are excluded because the donor\'s age/AMH, not the recipient\'s, drives their result — so a pregnancy achieved with donor eggs never improves these rows. The last column shows how many patients in the row moved on to donor oocytes.'));
 }
 function insEmbSection(M){
   const names=new Set();
@@ -4814,7 +5324,7 @@ function insMaturitySection(M){
 }
 function insTypeSection(M){
   const ET=M.E.filter(e=>e.isET);
-  const blocks=[['All sources',ET],['Own-oocyte only',ET.filter(e=>e.selfEggs)]];
+  const blocks=[['All sources',ET],['Own-oocyte only',ET.filter(e=>e.selfEggs)],['Donor-oocyte only',ET.filter(e=>e.prot==='OD')]];
   const rows=[];
   blocks.forEach(([lab,L])=>{ const g=insGroup(L,e=>e.type); insOrder(g.keys(),['Fresh','FET','Not recorded']).forEach(k=>{ const a=insAggET(g.get(k)); rows.push([lab+' · '+k].concat(insEtCells(a)).concat([fNum(a.age,1)])); }); });
   return insCard('🔁 Fresh vs Frozen (FET)','Per embryo transfer',insTbl(['Group'].concat(INS_ET_HEAD).concat(['Avg age']),rows,'Type is taken from the cycle; if blank it is derived from the OPU→transfer gap (≤7 days = Fresh).'));
@@ -4828,13 +5338,16 @@ function insSourceSection(M){
   const ET=M.E.filter(e=>e.isET); const g=insGroup(ET,e=>e.src);
   const rows=insOrder(g.keys(),['Self oocyte','Donor oocyte','Self oocyte + donor sperm','Donated embryo','Protocol not recorded']).map(k=>{ const a=insAggET(g.get(k)); return [k].concat(insEtCells(a)).concat([fNum(a.age,1)]); });
   // donors
-  const D=ET.filter(e=>e.prot==='OD'); const gd=insGroup(D,e=>{ const raw=String(e.c.donorid||e.c.donorname||'').trim(); return raw||'(donor not recorded)'; });
+  const D=ET.filter(e=>e.prot==='OD'); const gd=insGroup(D,e=>{ const raw=e.donorKey; return raw||'(donor not recorded)'; });
   const drows=[...gd.keys()].sort().map(k=>{ const dn=(DB.donors||[]).find(d=>String(d.id)===k||String(d.name||'').toLowerCase()===k.toLowerCase()); const a=insAggET(gd.get(k));
     return [escapeHtml(dn?`${dn.name} (${dn.id})`:k),dn?fNum(insNum(dn.age),0):'—',dn?fNum(insNum(dn.oocytes),0):'—',dn?fNum(insNum(dn.m2),0):'—'].concat(insEtCells(a)); });
+  const gs=insGroup(D,e=>(e.odSource||'Source not recorded')+' · '+(e.odState||'oocyte state not recorded'));
+  const srows=[...gs.keys()].sort().map(k=>{ const a=insAggET(gs.get(k)); return [escapeHtml(k)].concat(insEtCells(a)); });
+  const srcTbl=`<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Donor oocytes — by source and fresh / vitrified state</div>`+insTbl(['Source · oocytes'].concat(INS_ET_HEAD),srows,'Set "Donor oocyte source" and "Oocytes at insemination" on the donor cycle. Small groups are only indicative.');
   return insCard('🥚 Oocyte source &amp; donor success','Per embryo transfer',
     insTbl(['Source'].concat(INS_ET_HEAD).concat(['Avg recipient age']),rows)+
     `<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Donor-wise (donor-oocyte transfers)</div>`+
-    insTbl(['Donor','Donor age','Oocytes (donor OPU)','M2'].concat(INS_ET_HEAD),drows,'Pick the donor on the cycle (Egg Donor ID) so results link. Each donor has few recipients — judge only on large n.'));
+    insTbl(['Donor','Donor age','Oocytes (donor OPU)','M2'].concat(INS_ET_HEAD),drows,'Pick the donor on the cycle (Egg Donor ID) so results link. Each donor has few recipients — judge only on large n.')+srcTbl);
 }
 function insNumTSection(M){
   const ET=M.E.filter(e=>e.isET&&e.nT>0);
@@ -4845,8 +5358,8 @@ function insNumTSection(M){
     `<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">All transfers</div>`+insTbl(head,mk(ET))+
     `<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Blastocyst (D5/D6) transfers only</div>`+insTbl(head,mk(ET.filter(e=>e.day==='D5'||e.day==='D6')),'Multiples are known only when "No. of Sacs" is entered, or twins/triplets are noted. More embryos usually means more twins, not necessarily more babies — compare "Delivered".'));
 }
-function insJourneySection(M){
-  const byPat=insGroup(M.E.filter(e=>e.isET&&e.evaluable),e=>e.pc);
+function insJourneyBlock(E0,S0,title,note){
+  const byPat=insGroup(E0.filter(e=>e.isET&&e.evaluable),e=>e.pc);
   const pts=[]; byPat.forEach((L,pc)=>{ L.sort((a,b)=>String(toISODate(a.c.etdate)||'').localeCompare(String(toISODate(b.c.etdate)||''))); pts.push({pc,L,iPos:L.findIndex(e=>e.pos)}); });
   const n=pts.length, conc=pts.filter(p=>p.iPos>=0), lbp=pts.filter(p=>p.L.some(e=>e.lb)), via=pts.filter(p=>p.L.some(e=>e.viable));
   const dist=(f,labels)=>{ const m={}; conc.forEach(p=>{ const v=f(p); const k=v>=labels.length?labels[labels.length-1]:labels[v-1]; m[k]=(m[k]||0)+1; }); return labels.map(l=>[l,m[l]||0]); };
@@ -4854,7 +5367,7 @@ function insJourneySection(M){
   const cycNo=dist(p=>Math.max(1,+p.L[p.iPos].c.cycno||1),['1st OPU cycle','2nd OPU cycle','3rd OPU cycle','4th or later']);
   const aRow=attempts.map(([l,v])=>[l,v,fPct(v,conc.length)]), cRow=cycNo.map(([l,v])=>[l,v,fPct(v,conc.length)]);
   const stillTrying=pts.filter(p=>p.iPos<0);
-  const S=M.stims; const stEv=S.filter(s=>s.ev.length);
+  const stEv=S0.filter(s=>s.ev.length);
   const kp=[
     ['Patients with ≥1 transfer result',n],
     ['… who have conceived (β-hCG +)',fPct(conc.length,n)],
@@ -4863,11 +5376,19 @@ function insJourneySection(M){
     ['Mean transfers to first conception',conc.length?fNum(insMean(conc,p=>p.iPos+1),1):'—'],
     ['Mean OPU cycles to first conception',conc.length?fNum(insMean(conc,p=>Math.max(1,+p.L[p.iPos].c.cycno||1)),1):'—'],
     ['Still trying (no positive yet)',stillTrying.length],
-    ['Take-home baby per OPU started (cumulative)',fPct(stEv.filter(s=>s.anyLB).length,stEv.length)]];
-  return insCard('🍼 Journey — attempts, cycles to conceive &amp; take-home baby','Per patient (patients with at least one transfer result)',
-    insTbl(['Measure','Value'],kp,'Take-home baby lags by ~9 months, so recent months look low — read "ongoing + delivered" for current trend.')+
+    ['Take-home baby per OPU started (cumulative)',S0.length?fPct(stEv.filter(s=>s.anyLB).length,stEv.length):'—']];
+  return `<div style="padding:12px 14px 0;font-size:.82rem;font-weight:700;color:var(--ink2)">${title}</div>`+
+    insTbl(['Measure','Value'],kp,note||'')+
     `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0">`+
-    `<div>${insTbl(['Conceived at…','Patients','Share'],aRow)}</div><div>${insTbl(['Conceived in…','Patients','Share'],cRow)}</div></div>`);
+    `<div>${insTbl(['Conceived at…','Patients','Share'],aRow)}</div><div>${insTbl(['Conceived in…','Patients','Share'],cRow)}</div></div>`;
+}
+function insJourneySection(M){
+  const own=insJourneyBlock(M.E.filter(e=>e.selfEggs),M.stims.filter(s=>s.e.selfEggs),'Own oocytes (SELF / SD)','Take-home baby lags by ~9 months, so recent months look low — read "ongoing + delivered" for current trend.');
+  const donor=insJourneyBlock(M.E.filter(e=>e.prot==='OD'),M.stims.filter(s=>s.e.prot==='OD'),'Donor oocytes (OD) — kept apart so they cannot flatter the own-oocyte figures above',
+    'Here the donor\'s age, not the recipient\'s AMH or age, drives the result. "OPU" below means the cycle number of the recipient\'s donor cycle.');
+  const other=M.E.filter(e=>e.isET&&e.evaluable&&!e.selfEggs&&e.prot!=='OD').length;
+  return insCard('🍼 Journey — attempts, cycles to conceive &amp; take-home baby','Per patient (patients with at least one transfer result) — own-oocyte and donor-oocyte patients are never pooled',
+    own+donor+(other?`<div style="padding:8px 14px 12px;font-size:.76rem;color:var(--ink4)">Not shown: ${other} transfer(s) with a donated embryo or with no protocol recorded.</div>`:''));
 }
 function insHystSection(M){
   const L=M.E.filter(e=>e.isET&&e.evaluable);
@@ -4904,17 +5425,24 @@ function insCompleteness(M){
     m('OPU: M1 / GV / degenerated graded',OPU.filter(c=>(c.m1!==''&&c.m1!=null)||(c.gv!==''&&c.gv!=null)||(c.degen!==''&&c.degen!=null)).length,OPU.length),
     m('OPU: blastocyst count',OPU.filter(c=>c.blasts!==''&&c.blasts!=null).length,OPU.length),
     m('OPU: embryologist (pick-up)',OPU.filter(c=>c.emb_pickup).length,OPU.length),
+    m('OPU: stimulation type',OPU.filter(c=>c.stim_type).length,OPU.length),
     m('OPU: trigger',OPU.filter(c=>c.trigger).length,OPU.length),
     m('OPU: anaesthesia',OPU.filter(c=>c.anaesthesia).length,OPU.length),
     m('Transfer: embryo day (incl. inferred)',ETc.filter(e=>e.day!=='Not recorded').length,ETc.length),
     m('Transfer: embryologist',ETc.filter(e=>e.c.emb_transfer).length,ETc.length),
+    m('Transfer: endometrial prep',ETc.filter(e=>e.c.endo_prep).length,ETc.length),
+    m('Transfer: add-ons recorded (or None ticked)',ETc.filter(e=>insAddonInfo(e.c).recorded).length,ETc.length),
+    m('Frozen transfers linked to their source pick-up',ETc.filter(e=>e.type==='FET'&&(e.srcC||e.elsewhere||e.hasOPU)).length,ETc.filter(e=>e.type==='FET').length),
+    m('Transfer: oocyte source (protocol) known',ETc.filter(e=>e.prot).length,ETc.length),
     m('Transfer: hysteroscopy status',ETc.filter(e=>e.c.hyst_timing).length,ETc.length),
     m('Positive: clinical pregnancy confirmed (incl. inferred)',POS.filter(e=>e.cl!==null).length,POS.length)];
   const bars=items.map(i=>{ const pc=i.den?Math.round(i.num/i.den*100):0; const col=pc>=80?'#2e7d32':pc>=40?'#ca6702':'#ae2012'; return `<div style="display:flex;align-items:center;gap:10px;padding:4px 14px;font-size:.78rem"><div style="width:300px">${i.lab}</div><div style="flex:1;background:#eef2f5;border-radius:6px;height:10px;overflow:hidden"><div style="width:${pc}%;background:${col};height:10px"></div></div><div style="width:90px;text-align:right;color:var(--ink3)">${pc}% <span style="color:#8a97a3">${i.num}/${i.den}</span></div></div>`; }).join('');
   const missAge=P.filter(p=>p.age_reg===''||p.age_reg==null||isNaN(parseFloat(p.age_reg))), missAmh=P.filter(p=>!patAmhBand(p));
   const chips=(arr)=>arr.slice(0,40).map(p=>`<span style="display:inline-block;background:#e3f2fd;border-radius:12px;padding:1px 9px;margin:2px 4px 2px 0;cursor:pointer;font-size:.74rem" onclick="editPatient('${escapeHtml(p.id)}')">${escapeHtml(p.id)} ${escapeHtml(p.name||'')}</span>`).join('')+(arr.length>40?` … +${arr.length-40} more`:'');
   const lists=`<div style="padding:8px 14px 14px;font-size:.78rem;color:var(--ink3);line-height:1.8"><b>Patients with cycles but no age (${missAge.length}):</b> ${missAge.length?chips(missAge):'none 🎉'}<br><b>No AMH (${missAmh.length}):</b> ${missAmh.length?chips(missAmh):'none 🎉'}<div style="color:var(--ink4);margin-top:4px">Click a name to open the patient and fill it in at the next visit — no need to do it all at once. Old data is never required for the app to work.</div></div>`;
-  return insCard('✅ Data completeness','What share of records have each new field (this drives how useful the tables above are)',bars+lists);
+  const nUnl=fetUnlinked().length;
+  const linker=`<div style="padding:4px 14px 14px;font-size:.8rem;color:var(--ink3)">${nUnl?`<b>${nUnl}</b> frozen transfer(s) are not linked to a pick-up. `:'All frozen transfers are linked. '}<button class="btn btn-secondary btn-sm" onclick="openFetLinker()">Review &amp; link…</button> <span style="color:var(--ink4)">(suggestions only — nothing changes until you confirm each one)</span></div>`;
+  return insCard('✅ Data completeness','What share of records have each new field (this drives how useful the tables above are)',bars+lists+linker);
 }
 
 // ── v18c: shared yield columns (per OPU) + trigger / anaesthesia / factor sections ──
@@ -4932,17 +5460,17 @@ function insYieldCells(L){
     fPct(ev.filter(s=>s.anyLB).length,ev.length)];
 }
 // Generic "group OPUs by a field and show yield + transfer outcome" card (trigger, anaesthesia)
-function insStimGroupCard(M,title,sub,field,order,note,withOhss){
+function insStimGroupCard(M,title,sub,field,order,note,withOhss,label){
   const S=M.stims.filter(s=>s.e.selfEggs&&s.oo!=null);
   const g=insGroup(S,s=>String(s.c[field]||'').trim()||'Not recorded');
   const keys=insOrder(g.keys(),order.concat(['Not recorded']));
   const rows=keys.map(k=>{ const L=g.get(k); const row=[escapeHtml(k)].concat(insYieldCells(L)); if(withOhss){ const rec=L.filter(s=>s.c.ohss); row.push(rec.length?fPct(rec.filter(s=>s.c.ohss!=='None').length,rec.length):'<span style="color:#b0b8c0">—</span>'); } return row; });
-  const head=[field==='trigger'?'Trigger':'Anaesthesia'].concat(INS_YIELD_HEAD).concat(withOhss?['OHSS (any grade)']:[]);
+  const head=[label||(field==='trigger'?'Trigger':'Anaesthesia')].concat(INS_YIELD_HEAD).concat(withOhss?['OHSS (any grade)']:[]);
   // per-transfer outcome by the OPU's value
   const ET=M.E.filter(e=>e.isET&&e.selfEggs&&e.stim);
   const gE=insGroup(ET,e=>String(e.stim.c[field]||'').trim()||'Not recorded');
   const rowsE=insOrder(gE.keys(),order.concat(['Not recorded'])).map(k=>{ const a=insAggET(gE.get(k)); return [escapeHtml(k)].concat(insEtCells(a)).concat([fNum(a.age,1)]); });
-  return insCard(title,sub,insTbl(head,rows)+`<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Transfer outcome (per embryo transfer, by this OPU's ${field==='trigger'?'trigger':'anaesthesia'})</div>`+insTbl([head[0]].concat(INS_ET_HEAD).concat(['Avg age']),rowsE,note));
+  return insCard(title,sub,insTbl(head,rows)+`<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Transfer outcome (per embryo transfer, by this OPU's ${label?label.toLowerCase():(field==='trigger'?'trigger':'anaesthesia')})</div>`+insTbl([head[0]].concat(INS_ET_HEAD).concat(['Avg age']),rowsE,note));
 }
 function insTriggerSection(M){
   const base=insStimGroupCard(M,'💉 Trigger — effect on retrieval, maturity, blastocysts &amp; conception','Own-oocyte OPUs (SELF / SD)','trigger',['r-hCG','hCG (urinary)','Decapeptyl','Dual (hCG + Decapeptyl)','Other'],
@@ -4953,6 +5481,57 @@ function insTriggerSection(M){
   const rows=[...g.keys()].sort().map(k=>{ const L=g.get(k); const ev=L.filter(s=>s.ev.length); return [escapeHtml(k),L.length,fNum(insMean(L,s=>s.oo),1),fNum(insMean(L,s=>s.m2),1),fPct(ev.filter(s=>s.anyPos).length,ev.length)]; });
   const split=insCard('↳ Trigger within AMH bracket','Same trigger compared at similar ovarian reserve',insTbl(['AMH · Trigger','OPUs','Oocytes / OPU','M2 / OPU','β-hCG + per OPU'],rows,rows.length?'Needs both AMH and Trigger recorded. Small groups are only indicative.':'Appears once trigger is recorded on cycles that also have an AMH.'));
   return base+split;
+}
+// ── v20: stimulation type (natural / modified natural / mild vs conventional)
+function insStimTypeSection(M){
+  return insStimGroupCard(M,'🌿 Stimulation type — natural / modified natural / mild vs conventional','Own-oocyte OPUs (SELF / SD)','stim_type',['Conventional stimulation','Mild / minimal','Modified natural','Natural cycle'],
+    'Natural and mild cycles are usually offered to poor responders, older women or those declining drugs, and a natural cycle aims for one oocyte — so lower oocyte counts here are by design, not failure. Compare outcomes per transfer, with the numbers (n) beside each rate. Association only, not proof of effect.',false,'Stimulation type');
+}
+// ── v20: endometrial preparation (HRT vs natural-cycle FET etc.), per transfer
+function insEndoPrepSection(M){
+  const ET=M.E.filter(e=>e.isET); const g=insGroup(ET,e=>(e.type||'Not recorded')+' · '+(String(e.c.endo_prep||'').trim()||'Prep not recorded'));
+  const rows=[...g.keys()].sort().map(k=>{ const a=insAggET(g.get(k)); return [escapeHtml(k)].concat(insEtCells(a)).concat([fNum(a.age,1)]); });
+  const known=ET.filter(e=>String(e.c.endo_prep||'').trim()).length;
+  return insCard('🧬 Endometrial preparation — HRT vs natural-cycle FET','Per embryo transfer · '+known+' of '+ET.length+' transfers have prep recorded',
+    insTbl(['Transfer type · Prep'].concat(INS_ET_HEAD).concat(['Avg age']),rows,
+    'Natural-cycle FET is usually chosen for women with regular ovulation, and HRT for irregular cycles or PCOS, so the groups are not equally matched. Rows marked "Prep not recorded" are older cycles. Association only.'));
+}
+// ── v20: IVF add-ons and transfer outcome
+const INS_ADDON_LIST=['G-CSF','GM-CSF','PRP','Embryo glue','Laser hatching','Other'];
+function insAddonInfo(c){
+  const raw=String(c.addons||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const other=String(c.addon_other||'').trim();
+  const list=raw.filter(x=>x!=='None'&&x!=='Other');
+  if(raw.includes('Other')||other) list.push('Other');
+  return {list,none:raw.includes('None')&&!list.length,recorded:raw.length>0||!!other};
+}
+function insAddonSplit(ET,keyf,order){
+  const rows=[];
+  insOrder(new Set(ET.map(keyf)),order).forEach(k=>{
+    const inK=ET.filter(e=>keyf(e)===k);
+    [['Any add-on',e=>e.ao.list.length>0],['No add-on (None ticked)',e=>e.ao.none]].forEach(([lab,f])=>{
+      const L=inK.filter(f); if(!L.length) return;
+      const a=insAggET(L); rows.push([escapeHtml(k)+' · '+lab].concat(insEtCells(a)).concat([fNum(a.age,1)]));
+    });
+  });
+  return rows;
+}
+function insAddonSection(M){
+  const ET=M.E.filter(e=>e.isET); ET.forEach(e=>{ e.ao=insAddonInfo(e.c); });
+  const rec=ET.filter(e=>e.ao.recorded).length;
+  const warn='<div style="margin:10px 14px;padding:8px 12px;background:#fff7e6;border:1px solid #f0d9a8;border-radius:6px;font-size:.76rem;line-height:1.5;color:#7a5a12"><b>Read as association, not proof.</b> Add-ons are usually offered to patients who have already struggled to conceive (repeated failures, thin lining), so they can look worse — or better — for reasons unrelated to the add-on. Rates under 10 transfers are greyed; hover any rate for its 95% confidence range.</div>';
+  const head=['Add-on'].concat(INS_ET_HEAD).concat(['Avg age']);
+  const rows=[];
+  INS_ADDON_LIST.forEach(x=>{ const L=ET.filter(e=>e.ao.list.includes(x)); if(!L.length) return; const a=insAggET(L); rows.push([x].concat(insEtCells(a)).concat([fNum(a.age,1)])); });
+  const anyL=ET.filter(e=>e.ao.list.length), noneL=ET.filter(e=>e.ao.none), unkL=ET.filter(e=>!e.ao.recorded);
+  [['Any add-on',anyL],['No add-on (None ticked)',noneL],['Not recorded (older cycles — may include add-ons)',unkL]].forEach(([lab,L])=>{ if(!L.length) return; const a=insAggET(L); rows.push(['<span style="color:var(--teal)">'+lab+'</span>'].concat(insEtCells(a)).concat([fNum(a.age,1)])); });
+  const main=insTbl(head,rows,'A transfer with two add-ons is counted in each add-on\'s row, so the individual rows overlap and do not add up to "Any add-on". The fair comparison is <b>Any add-on</b> versus <b>No add-on (None ticked)</b>; "Not recorded" cannot be used as a no-add-on group.');
+  const byAge=insAddonSplit(ET,e=>e.ageBand,INS_AGE_BANDS.map(b=>b[0]).concat(['Age not recorded']));
+  const byType=insAddonSplit(ET,e=>e.type||'Not recorded',['Fresh','FET','Not recorded']);
+  const sub1='<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Same comparison within female age band</div>';
+  const sub2='<div style="padding:10px 14px 0;font-size:.78rem;font-weight:700;color:var(--ink3)">Same comparison within Fresh / FET</div>';
+  const body=warn+main+sub1+insTbl(['Age band · Group'].concat(INS_ET_HEAD).concat(['Avg age']),byAge)+sub2+insTbl(['Type · Group'].concat(INS_ET_HEAD).concat(['Avg age']),byType);
+  return insCard('➕ IVF add-ons — and transfer outcome','Per embryo transfer · '+rec+' of '+ET.length+' transfers have add-on information recorded',body);
 }
 function insAnaesSection(M){
   return insStimGroupCard(M,'😴 Anaesthesia for OPU — General vs Spinal','Own-oocyte OPUs (SELF / SD)','anaesthesia',['General anaesthesia','Spinal anaesthesia','Other / sedation'],
@@ -4997,12 +5576,12 @@ function renderInsights(){
   const kpis=`<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">${kpi('OPUs (egg pick-ups)',opu,'in this period')}${kpi('Transfers with result',a.n,a.awaiting+' awaiting β-hCG')}${kpi('β-hCG positive',fPct(a.pos,a.n),'per transfer')}${kpi('Clinical pregnancy',fPct(a.cl,a.clDen),'per transfer')}${kpi('Ongoing + delivered',fPct(a.viable,a.n),'per transfer')}${kpi('Delivered',fPct(a.lb,a.n),'per transfer')}${kpi('β-hCG + per OPU',fPct(stEv.filter(s=>s.anyPos).length,stEv.length),'cumulative')}${kpi('Cancelled cycles',canc,'of '+M.all.length+' (all time)')}</div>`;
   const unk=ET.filter(e=>e.evaluable&&e.pos&&e.cl===null).length;
   const hint=`<div style="font-size:.76rem;color:var(--ink4);margin:-6px 0 14px;line-height:1.6">Percentages show <b>%</b> and <span style="color:#8a97a3">count/total</span>; hover for the 95% confidence interval. Grey = fewer than 10 cases. ${unk?unk+' positive transfer(s) have no clinical-pregnancy status yet (set "Clinical Pregnancy" on the cycle) and are left out of the Clinical column. ':''}Rates are per <b>embryo transfer</b> unless a column says "per OPU".</div>`;
-  body.innerHTML=kpis+hint+insBrandSection(M)+insBracketSection(M,'amh')+insBracketSection(M,'age')+insMaturitySection(M)+insFactorSection(M)+insTriggerSection(M)+insAnaesSection(M)+insEmbSection(M)+insTypeSection(M)+insDaySection(M)+insSourceSection(M)+insNumTSection(M)+insJourneySection(M)+insHystSection(M)+insCompleteness(M);
+  body.innerHTML=kpis+hint+insBrandSection(M)+insBracketSection(M,'amh')+insBracketSection(M,'age')+insMaturitySection(M)+insFactorSection(M)+insTriggerSection(M)+insAnaesSection(M)+insStimTypeSection(M)+insEndoPrepSection(M)+insAddonSection(M)+insEmbSection(M)+insTypeSection(M)+insDaySection(M)+insSourceSection(M)+insNumTSection(M)+insJourneySection(M)+insHystSection(M)+insCompleteness(M);
 }
 function exportInsightsCSV(){
   const M=window._insModel||insBuild();
-  const head=['cycle_id','patid','name','cycno','attempt','type','protocol','source','opudate','etdate','age','age_band','amh_band','brand','total_iu','drug_cost','oocytes','m2','m1','gv','degenerated','2pn','d3','blasts','created','frozen','trigger','anaesthesia','female_factors','male_factors','emb_pickup','emb_freeze','emb_transfer','et_day','embryos_transferred','hysteroscopy','beta','clinical','ongoing_or_delivered','delivered','multiple'];
-  const rows=M.E.map(e=>{ const c=e.c; return [c.id,c.patid,e.p?e.p.name:'',c.cycno,c.attempt,e.type,c.protocol,e.src,c.opudate,c.etdate,e.age==null?'':e.age,e.ageBand,e.amhBand,insBrandLabel(c),c.totaldose,insCost(c)==null?'':Math.round(insCost(c)),c.oocytes,c.mii,c.m1,c.gv,c.degen,c.fertilized,c.d3,c.blasts,c.created,c.frozen,c.trigger,c.anaesthesia,(e.p?patFactors(e.p).fem.join('; '):''),(e.p?patFactors(e.p).male.join('; '):''),c.emb_pickup,c.emb_freeze,c.emb_transfer,e.day,c.transferred,e.hyst,c.betaresult,e.cl===null?'':(e.cl?'Yes':'No'),e.viable?'Yes':'',e.lb?'Yes':'',e.multi?'Yes':'']; });
+  const head=['cycle_id','patid','name','cycno','attempt','type','protocol','source','opudate','etdate','age','age_band','amh_band','brand','total_iu','drug_cost','oocytes','m2','m1','gv','degenerated','2pn','d3','blasts','created','frozen','trigger','anaesthesia','female_factors','male_factors','emb_pickup','emb_freeze','emb_transfer','et_day','embryos_transferred','hysteroscopy','beta','clinical','ongoing_or_delivered','delivered','multiple','stim_type','endo_prep','addons','addon_other','fet_link','source_opu_date'];
+  const rows=M.E.map(e=>{ const c=e.c; return [c.id,c.patid,e.p?e.p.name:'',c.cycno,c.attempt,e.type,c.protocol,e.src,c.opudate,c.etdate,e.age==null?'':e.age,e.ageBand,e.amhBand,insBrandLabel(c),c.totaldose,insCost(c)==null?'':Math.round(insCost(c)),c.oocytes,c.mii,c.m1,c.gv,c.degen,c.fertilized,c.d3,c.blasts,c.created,c.frozen,c.trigger,c.anaesthesia,(e.p?patFactors(e.p).fem.join('; '):''),(e.p?patFactors(e.p).male.join('; '):''),c.emb_pickup,c.emb_freeze,c.emb_transfer,e.day,c.transferred,e.hyst,c.betaresult,e.cl===null?'':(e.cl?'Yes':'No'),e.viable?'Yes':'',e.lb?'Yes':'',e.multi?'Yes':'',c.stim_type||'',c.endo_prep||'',c.addons||'',c.addon_other||'',(e.srcC?'linked':(e.elsewhere?'elsewhere':'')),(e.srcC?toISODate(e.srcC.opudate)||'':'')]; });
   const csv=[head].concat(rows).map(toCSVRow).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download='CareCure_insights_'+todayStr()+'.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
@@ -5042,7 +5621,7 @@ async function v18PingScript(){
   try{
     const r=await (await fetch(url+'?action=ping')).json();
     if(r&&r.version){ el.innerHTML='<span style="color:var(--sage);font-weight:700">✔ Apps Script '+escapeHtml(r.version)+'</span> <span style="color:var(--ink4);font-size:.74rem">— adds missing columns automatically, case-insensitive tab names, save lock &amp; empty-wipe guard</span>'; }
-    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — paste <b>CareCure_AppsScript_v18.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version). The app still works meanwhile.';
+    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — paste <b>CareCure_AppsScript_v22.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version). The app still works meanwhile.';
   }catch(e){ el.innerHTML='<span style="color:var(--ink4)">Apps Script version: could not reach script</span>'; }
 }
 function v18CopyHeaders(store){
@@ -5464,6 +6043,9 @@ function buildSummaryHTML(id){
           ${item('Oocytes / MII', sVal((c.oocytes||'—')+' / '+(c.mii||'—')))}
           ${(c.m1||c.gv||c.degen)?item('M1 / GV / Degenerated', sVal((c.m1||'—')+' / '+(c.gv||'—')+' / '+(c.degen||'—'))):''}
           ${(c.fertilized||c.d3)?item('2PN / D3', sVal((c.fertilized||'—')+' / '+(c.d3||'—'))):''}
+          ${c.stim_type?item('Stimulation Type', sVal(c.stim_type)):''}
+          ${c.endo_prep?item('Endometrial Prep', sVal(c.endo_prep)):''}
+          ${(c.addons||c.addon_other)?item('IVF Add-ons', sVal([c.addons,c.addon_other].filter(Boolean).join(', '))):''}
           ${item('Created / Frozen', sVal((c.created||'—')+' / '+(c.frozen||'—')))}
           ${item('ET Prep / ET', sVal((fmtDate(c.etprepdate)||'—')+' / '+(et||'—')))}
           ${item('Transferred / Remaining', sVal((c.transferred||'—')+' / '+(c.remaining||'—')))}
