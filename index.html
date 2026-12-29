@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v24)</title>
+<title>Care & Cure IVF — Clinical Management (v25)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -238,6 +238,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
 .s-fin .fc.paid .fv{color:var(--sage)}
 .s-fin .fc.bal .fv{color:var(--rose)}
 .s-fin .fc.pkg .fv{color:var(--teal)}
+.s-fin .fc.wo .fv{color:#5c6b73}
 .s-tl{border-left:2px solid var(--teal3);padding:0 0 10px 12px;position:relative;font-size:.8rem}
 .s-tl::before{content:"";position:absolute;left:-5px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--teal)}
 .s-tl .td{font-family:var(--mono);font-size:.68rem;color:var(--ink4)}
@@ -325,7 +326,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
     </div>
     <div class="dash-section">
       <div class="ds-head" style="background:var(--teal)">💰 Payment Dues <span class="ds-count" id="cnt_pay"></span></div>
-      <div class="ds-body"><div class="tbl-wrap" style="max-height:360px;overflow:auto"><table id="dashPayTable"><thead><tr><th>Patient</th><th>Package</th><th>Paid</th><th>Due</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-body"><div class="tbl-wrap" style="max-height:360px;overflow:auto"><table id="dashPayTable"><thead><tr><th>Patient</th><th>Package</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
       <div class="ds-head" style="background:var(--sage)">🤰 Obstetric Follow-up Due <span class="ds-count" id="cnt_obs"></span></div>
@@ -478,7 +479,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
     </div>
   </div>
   <!-- Payment Summary Cards -->
-  <div id="pmtSummaryCards" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px"></div>
+  <div id="pmtSummaryCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px"></div>
   <div class="filter-bar">
     <input type="text" id="pmtSearch" placeholder="Search patient…" oninput="renderPayments()">
     <select id="pmtClearedFilter" onchange="renderPayments()">
@@ -696,6 +697,22 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <span style="font-size:.72rem;color:var(--ink4)">These patients are intentionally hidden from reminders and lost-patients; they appear only here.</span>
       </div>
       <div class="tbl-wrap"><table id="ltfuReportTable"><thead><tr><th>ID</th><th>Patient</th><th>Mobile</th><th>LTFU Since</th><th>Reason</th><th>Last Visit</th><th>Balance ₹</th></tr></thead><tbody><tr><td colspan="7" class="tbl-empty">Click “Generate LTFU Register” to load.</td></tr></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ── v25: Written-off dues report (generated on demand) ── -->
+  <div class="dash-section">
+    <div class="ds-head" style="background:#5c6b73">🧾 Written-off Dues</div>
+    <div class="ds-body">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">
+        <label style="font-size:.78rem;color:var(--ink3)">Month <input type="month" id="woMonth" onchange="renderWriteoffReport()" style="margin-left:4px"></label>
+        <label style="font-size:.78rem;color:var(--ink3)"><input type="checkbox" id="woShowUndone" onchange="renderWriteoffReport()"> Show undone</label>
+        <button class="btn btn-primary btn-sm" onclick="renderWriteoffReport()">Generate Written-off Report</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportWriteoffReport('csv')">⬇ CSV</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportWriteoffReport('xls')">⬇ Excel</button>
+        <span style="font-size:.72rem;color:var(--ink4)">Leave Month empty for all months. Written-off amounts are never counted as money received.</span>
+      </div>
+      <div class="tbl-wrap"><table id="woReportTable"><thead><tr><th>Date</th><th>ID</th><th>Patient</th><th>Mobile</th><th>Reason</th><th>Note</th><th>Written off ₹</th><th>Paid later ₹</th><th>Still written off ₹</th><th></th></tr></thead><tbody><tr><td colspan="10" class="tbl-empty">Click “Generate Written-off Report” to load.</td></tr></tbody></table></div>
     </div>
   </div>
 </div>
@@ -993,6 +1010,25 @@ tbody td{padding:9px 12px;vertical-align:middle}
     <input type="hidden" id="pm_editId">
   </div>
   <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalPayment')">Cancel</button><button class="btn btn-primary" onclick="savePayment()">Save Payment</button></div>
+</div></div>
+
+<!-- v25: Close due (write-off) Modal -->
+<div class="modal-overlay" id="modalCloseDue">
+<div class="modal" style="max-width:520px">
+  <div class="modal-head"><h3>Close due</h3><button class="modal-close" onclick="closeModal('modalCloseDue')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="wo_patid">
+    <p style="margin-bottom:6px;color:var(--ink3)">Patient: <strong id="wo_patname" style="color:var(--teal)"></strong></p>
+    <p id="wo_summary" style="margin-bottom:12px;font-size:.8rem;color:var(--ink3)"></p>
+    <p style="font-size:.76rem;color:var(--ink4);margin-bottom:14px;line-height:1.5">The package and payments stay exactly as they are. This records the amount as written off, removes it from Payment Dues and lists it in the Written-off report. If the patient pays later, the payment counts normally.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="field highlight"><label>Amount to write off (₹) <span style="color:var(--rose)">*</span></label><input id="wo_amount" type="number" min="1" step="1"></div>
+      <div class="field"><label>Date</label><input id="wo_date" type="date"></div>
+      <div class="field" style="grid-column:1/-1"><label>Reason <span style="color:var(--rose)">*</span></label><select id="wo_reason"><option value="">— choose —</option><option>LTFU before treatment started</option><option>Left cycle midway</option><option>Discount or concession</option><option>Other</option></select></div>
+      <div class="field" style="grid-column:1/-1"><label>Note <span style="font-weight:500;color:var(--ink4)">(needed for Other)</span></label><textarea id="wo_note" rows="2" placeholder="e.g. Not reachable since Sept, family moved / approved by Dr."></textarea></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalCloseDue')">Cancel</button><button class="btn btn-primary" onclick="saveCloseDue()">Close due</button></div>
 </div></div>
 
 <!-- Embryo Storage Modal -->
@@ -1518,7 +1554,7 @@ function isScriptUrlValid(url){
   return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec\/?$/.test(s);
 }
 
-const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands'];
+const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
 const DB = {};
 STORES.forEach(k => { DB[k] = []; });
 
@@ -1941,6 +1977,9 @@ function normalizeAllDates(){
     normalizeTimeFields(c, ['stimtime','oputime','ettime']);
   });
   DB.payments.forEach(p  => normalizeDateFields(p, ['date']));
+  // v25: write-offs (Close due). Older data has no such store — start empty.
+  if(!Array.isArray(DB.writeoffs)) DB.writeoffs = [];
+  DB.writeoffs.forEach(w => { normalizeDateFields(w, ['date','void_date']); w.amount = +w.amount||0; w.voided = (String(w.voided||'').trim().toUpperCase()==='Y')?'Y':''; });
   DB.embryo.forEach(e    => normalizeDateFields(e, ['startdate','renewal','discarddate','t1date','t2date','t3date']));
   DB.obstetric.forEach(o => normalizeDateFields(o, ['delivdate','lastentry','followup']));
   (DB.obsVisits||[]).forEach(v => normalizeDateFields(v, ['visitdate','nextvisit']));
@@ -2013,7 +2052,20 @@ function getLatestCycle(patid){ const cycs=DB.cycles.filter(c=>samePat(c.patid,p
 function getTotalPaid(patid){ return DB.payments.filter(p=>samePat(p.patid,patid)).reduce((s,p)=>s+(+p.amount||0),0); }
 function getTotalPackage(patid){ return DB.cycles.filter(c=>samePat(c.patid,patid)).reduce((s,c)=>s+(+c.package||0),0); }
 function getPackage(patid){ return getTotalPackage(patid); }  // sum all cycles
-function getBalance(patid){ return getTotalPackage(patid)-(getTotalPaid(patid)||0); }
+// ── v25: WRITE-OFFS (Close due) ─────────────────────────────────────────
+// A write-off is its own record in DB.writeoffs — packages and payments are never edited.
+// Undo marks it voided='Y' (kept for the record), so it no longer counts.
+// Money received after a write-off is counted normally and reduces the part of the
+// write-off still standing, so the balance never goes below zero because of a write-off.
+function woActive(w){ return !!w && String(w.voided||'').toUpperCase()!=='Y'; }
+function getWriteoffs(patid){ return (DB.writeoffs||[]).filter(w=>woActive(w)&&samePat(w.patid,patid)); }
+function getTotalWrittenOff(patid){ return getWriteoffs(patid).reduce((s,w)=>s+(+w.amount||0),0); }
+function getEffectiveWrittenOff(patid){
+  const wo=getTotalWrittenOff(patid); if(!wo) return 0;
+  const open=getTotalPackage(patid)-(getTotalPaid(patid)||0);
+  return open>0?Math.min(wo,open):0;
+}
+function getBalance(patid){ return getTotalPackage(patid)-(getTotalPaid(patid)||0)-getEffectiveWrittenOff(patid); }
 // LMP for ONE pregnancy episode — taken from the cycle it is linked to.
 function getEpisodeLMP(o){
   if(o && o.cycleId){ const c=DB.cycles.find(x=>x.id===o.cycleId); if(c && c.lmp) return c.lmp; }
@@ -3609,8 +3661,8 @@ function renderDashboard(){
   // Payment dues
   const duesPatients=DB.patients.filter(p=>getBalance(p.id)>0).sort((x,y)=>getBalance(y.id)-getBalance(x.id));
   const pbody=document.querySelector('#dashPayTable tbody');
-  if(!duesPatients.length) pbody.innerHTML=`<tr><td colspan="4" class="tbl-empty">No outstanding dues</td></tr>`;
-  else pbody.innerHTML=duesPatients.map(p=>{ const bal=getBalance(p.id); return `<tr class="${bal>50000?'alert-row':''}"><td>${patCell(p.id,'Dear '+(p.name||'')+', this is a gentle reminder from Care & Cure IVF that a balance of '+inr(bal)+' is pending on your treatment account. Kindly clear it at your earliest convenience. Thank you.')}</td><td>${inr(getPackage(p.id))}</td><td>${inr(getTotalPaid(p.id))}</td><td class="text-red fw600">${inr(bal)}</td></tr>`; }).join('');
+  if(!duesPatients.length) pbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No outstanding dues</td></tr>`;
+  else pbody.innerHTML=duesPatients.map(p=>{ const bal=getBalance(p.id); return `<tr class="${bal>50000?'alert-row':''}"><td>${patCell(p.id,'Dear '+(p.name||'')+', this is a gentle reminder from Care & Cure IVF that a balance of '+inr(bal)+' is pending on your treatment account. Kindly clear it at your earliest convenience. Thank you.')}</td><td>${inr(getPackage(p.id))}</td><td>${inr(getTotalPaid(p.id))}</td><td class="text-red fw600">${inr(bal)}${woNoteHtml(p.id)}</td><td><button class="btn btn-secondary btn-sm" title="Close a due that cannot be recovered" onclick="openCloseDue('${jsq(p.id)}')">Close due</button></td></tr>`; }).join('');
 
   // Obstetric follow-up
   const obsDue=DB.obstetric.filter(o=>{ if(!isEpisodeOpen(o)) return false; const _p=getPatient(o.patid); if(_p&&_p.ltfu) return false; if(!o.lastentry) return true; return diffDays(o.lastentry,today)>30||(o.followup&&o.followup<=today); });
@@ -3854,12 +3906,15 @@ function renderPayments(){
   const clearedCount=DB.payments.filter(p=>p.cleared==='Yes').length;
   const partialCount=DB.payments.filter(p=>p.cleared==='Partial').length;
   const noneCount=DB.patients.filter(p=>!DB.payments.some(pm=>samePat(pm.patid,p.id))).length;
+  const woPats=[...new Set((DB.writeoffs||[]).filter(woActive).map(w=>canonPatId(w.patid)))];
+  const totalWrittenOff=woPats.reduce((s,pid)=>s+getEffectiveWrittenOff(pid),0);
   const cards=document.getElementById('pmtSummaryCards');
   if(cards) cards.innerHTML=[
     {label:'Total Collected',val:inr(totalCollected),color:'--sage',sub:'all payments'},
     {label:'Total Outstanding',val:inr(totalOutstanding),color:'--rose',sub:'across all patients'},
     {label:'Cleared / Partial',val:`${clearedCount} / ${partialCount}`,color:'--teal',sub:'payment records'},
     {label:'No Payment Yet',val:noneCount,color:'--amber',sub:'patients with ₹0 paid'},
+    {label:'Written Off',val:inr(totalWrittenOff),color:'--ink3',sub:woPats.length+' patient'+(woPats.length===1?'':'s')+' · not collected'},
   ].map(c=>`<div style="background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;border-top:3px solid var(${c.color})"><div style="font-size:1.4rem;font-weight:700;color:var(${c.color});line-height:1.1">${c.val}</div><div style="font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--ink4);margin-top:4px">${c.label}</div><div style="font-size:.7rem;color:var(--ink4)">${c.sub}</div></div>`).join('');
 
   // "none" = patients with no payment records at all — show synthetic rows
@@ -3883,7 +3938,7 @@ function renderPayments(){
   if(!rows.length){ tbody.innerHTML=`<tr><td colspan="11" class="tbl-empty">No payments match the filter.</td></tr>`; return; }
   tbody.innerHTML=rows.map(p=>{
     const bal=getBalance(p.patid);
-    const balCell=bal>0?`<span class="text-red fw600">${inr(bal)}</span>`:`<span class="text-green fw600">${inr(0)} ✓</span>`;
+    const balCell=(bal>0?`<span class="text-red fw600">${inr(bal)}</span> <button class="btn btn-secondary btn-sm" style="padding:2px 6px;font-size:.68rem" title="Close a due that cannot be recovered" onclick="openCloseDue('${jsq(p.patid)}')">Close due</button>`:`<span class="text-green fw600">${inr(0)} ✓</span>`)+woNoteHtml(p.patid);
     return `<tr class="${p.cleared==='No'?'alert-amber':p.cleared==='Partial'?'alert-amber':''}"><td><strong>${getPatientName(p.patid)}</strong><br><span class="text-muted">${p.patid}</span></td><td>${fmtDate(p.date)}</td><td>${p.receipt||'—'}</td><td>${inr(p.package)}</td><td class="text-green fw600">${inr(p.amount)}</td><td>${balCell}</td><td>${p.method||'—'}</td><td>${p.category||'—'}</td><td>${p.remarks||'—'}</td><td><span class="badge badge-${p.cleared==='Yes'?'completed':p.cleared==='Partial'?'planned':'cancelled'}">${p.cleared||'—'}</span></td><td><button class="btn btn-secondary btn-sm btn-icon" onclick="editPayment('${p.id}')">✏️</button> <button class="btn btn-danger btn-sm btn-icon" onclick="delPayment('${p.id}')">🗑</button></td></tr>`;
   }).join('');
 }
@@ -4803,6 +4858,8 @@ function exportFullWorkbook(){
     DB.embryo.map(e=>[e.patid,getPatientName(e.patid),e.total||'',e.grade||'',e.startdate||'',e.renewal||'',+e.fee||0,+e.feepaid||0,(+e.fee||0)-(+e.feepaid||0),e.status||'',e.remaining||''])));
   sheets.push(sheet('Obstetric',['PatID','Name','LMP','EDD','GA','Outcome','Delivery','Sex','Birth Wt','Last Entry','Follow-up'],
     DB.obstetric.map(o=>{ const lmp=getEpisodeLMP(o); return [o.patid,getPatientName(o.patid),lmp||'',lmp?getEDD(lmp):'',episodeGAInfo(o).text,o.outcome||'',o.delivdate||'',o.sex||'',o.bwt||'',o.lastentry||'',o.followup||'']; })));
+  sheets.push(sheet('Written Off',['Date','PatID','Name','Reason','Note','Amount','Status'],
+    (DB.writeoffs||[]).map(w=>[w.date||'',w.patid,getPatientName(w.patid),w.reason||'',w.note||'',+w.amount||0,woActive(w)?'Active':'Undone'])));
   sheets.push(sheet('ANC Visits',['PatID','Name','Visit Date','GA','BP','Weight','FHR','Complaints','USG','Next Visit'],
     (DB.obsVisits||[]).map(v=>[v.patid,getPatientName(v.patid),v.visitdate||'',v.ga||'',v.bp||'',v.weight||'',v.fhr||'',v.complaints||'',v.usg||'',v.nextvisit||''])));
   const xml=`<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>`+
@@ -4810,7 +4867,7 @@ function exportFullWorkbook(){
     sheets.join('')+`</Workbook>`;
   const a=document.createElement('a'); a.href='data:application/vnd.ms-excel;charset=utf-8,'+encodeURIComponent(xml);
   a.download=`CareCure_FullWorkbook_${todayStr()}.xls`; a.click();
-  toast('Full workbook exported (6 sheets)','success');
+  toast('Full workbook exported ('+sheets.length+' sheets)','success');
 }
 
 // ════════════════ EXPORT FUNCTIONS ════════════════════════════════
@@ -4923,6 +4980,124 @@ function exportLTFUReport(fmt){
     const csv=[toCSVRow(headers),...data.map(toCSVRow)].join('\n');
     const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv); a.download=`CareCure_LTFU_${todayStr()}.csv`; a.click();
     toast('LTFU CSV exported','success');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// v25 — CLOSE DUE (write-off) + Written-off report
+// ══════════════════════════════════════════════════════════════════
+const WO_REASONS=['LTFU before treatment started','Left cycle midway','Discount or concession','Other'];
+// Small muted line shown under a due when part of it has been written off.
+function woNoteHtml(pid){
+  const eff=getEffectiveWrittenOff(pid);
+  return eff>0?`<div style="font-size:.68rem;color:var(--ink4);font-weight:500">${inr(eff)} written off</div>`:'';
+}
+function openCloseDue(pid){
+  const p=getPatient(pid);
+  const bal=getBalance(pid);
+  if(!(bal>0)){ toast('Nothing is due for this patient','info'); return; }
+  const m=document.getElementById('modalCloseDue');
+  m.querySelectorAll('input,textarea').forEach(el=>{ el.value=''; }); m.querySelectorAll('select').forEach(el=>{ el.selectedIndex=0; });
+  document.getElementById('wo_patid').value=p?p.id:pid;
+  document.getElementById('wo_patname').textContent=(p?(p.name||''):'')+' ('+pid+')';
+  const prior=getEffectiveWrittenOff(pid);
+  document.getElementById('wo_summary').textContent='Package '+inr(getTotalPackage(pid))+' · Paid '+inr(getTotalPaid(pid))+(prior?' · Already written off '+inr(prior):'')+' · Due now '+inr(bal);
+  document.getElementById('wo_amount').value=Math.round(bal);
+  document.getElementById('wo_amount').max=Math.round(bal);
+  document.getElementById('wo_date').value=todayStr();
+  if(p&&p.ltfu) document.getElementById('wo_reason').value='LTFU before treatment started';
+  openModal('modalCloseDue',null,true);
+}
+function saveCloseDue(){
+  const pid=document.getElementById('wo_patid').value;
+  const bal=getBalance(pid);
+  const amount=Math.round(+document.getElementById('wo_amount').value||0);
+  const reason=document.getElementById('wo_reason').value;
+  const note=document.getElementById('wo_note').value.trim();
+  const date=document.getElementById('wo_date').value||todayStr();
+  if(!pid){ toast('No patient selected','error'); return; }
+  if(!(amount>0)){ toast('Enter the amount to write off','error'); return; }
+  if(amount>Math.round(bal)){ toast('Amount is more than the due ('+inr(bal)+')','error'); return; }
+  if(!reason){ toast('Pick a reason','error'); return; }
+  if(reason==='Other'&&!note){ toast('Add a note for reason Other','error'); return; }
+  // Every key is present from the first record so the Sheet tab gets all its columns.
+  const rec={ id:uid(), patid:pid, date, amount, reason, note, created:new Date().toISOString(), voided:'', void_date:'', void_note:'' };
+  if(!Array.isArray(DB.writeoffs)) DB.writeoffs=[];
+  DB.writeoffs.push(rec);
+  save('writeoffs');
+  closeModal('modalCloseDue');
+  renderAll(); if(window._woShown) renderWriteoffReport();
+  const left=getBalance(pid);
+  toast(left>0?`Written off ${inr(amount)} — ${inr(left)} still due`:`Due closed — ${inr(amount)} written off`,'success');
+}
+function undoWriteoff(id){
+  const w=(DB.writeoffs||[]).find(x=>x.id===id); if(!w||!woActive(w)) return;
+  if(!confirm(`Undo this write-off of ${inr(w.amount)} for ${getPatientName(w.patid)||w.patid}?\n\nThe amount becomes due again. The line stays in the report as "Undone" so the record is kept.`)) return;
+  w.voided='Y'; w.void_date=todayStr();
+  save('writeoffs');
+  renderAll(); if(window._woShown) renderWriteoffReport();
+  toast('Write-off undone — amount is due again','info');
+}
+// Rows for the report. "Paid later" = money that came in after the write-off, taken from the
+// newest write-offs first, so "Still written off" per patient always adds up to the standing amount.
+function getWriteoffRows(month, showUndone){
+  const all=(DB.writeoffs||[]).filter(w=>w&&w.patid!=null);
+  const paidLater={};
+  const byPat={};
+  all.filter(woActive).forEach(w=>{ const k=canonPatId(w.patid); (byPat[k]=byPat[k]||[]).push(w); });
+  Object.keys(byPat).forEach(k=>{
+    const list=byPat[k].slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||'')));
+    let rec=getTotalWrittenOff(list[0].patid)-getEffectiveWrittenOff(list[0].patid);
+    list.forEach(w=>{ const take=Math.min(rec,+w.amount||0); paidLater[w.id]=take; rec-=take; });
+  });
+  return all
+    .filter(w=>showUndone||woActive(w))
+    .filter(w=>!month||String(w.date||'').slice(0,7)===month)
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.created||'').localeCompare(String(a.created||'')))
+    .map(w=>{ const p=getPatient(w.patid); const act=woActive(w); const pl=act?(paidLater[w.id]||0):0; return {
+      id:w.id, date:w.date||'', patid:w.patid, name:p?(p.name||''):'', mobile:(p&&p.mobile)||'',
+      reason:w.reason||'', note:w.note||'', amount:+w.amount||0, paidLater:pl, standing:act?(+w.amount||0)-pl:0,
+      active:act, voidDate:w.void_date||'' }; });
+}
+function renderWriteoffReport(){
+  window._woShown=true;
+  const month=(document.getElementById('woMonth')||{}).value||'';
+  const showUndone=!!(document.getElementById('woShowUndone')||{}).checked;
+  const rows=getWriteoffRows(month,showUndone);
+  const tb=document.querySelector('#woReportTable tbody'); if(!tb) return;
+  if(!rows.length){ tb.innerHTML=`<tr><td colspan="10" class="tbl-empty">No write-offs${month?' in this month':''}.</td></tr>`; return; }
+  const act=rows.filter(r=>r.active);
+  const tot=k=>act.reduce((s,r)=>s+r[k],0);
+  tb.innerHTML=rows.map(r=>`<tr style="${r.active?'':'opacity:.55;text-decoration:line-through'}">
+    <td>${r.date?fmtDate(r.date):'—'}</td>
+    <td class="fw600 text-teal">${escapeHtml(r.patid)}</td>
+    <td><strong>${escapeHtml(r.name)}</strong></td>
+    <td>${escapeHtml(r.mobile)||'—'}</td>
+    <td>${escapeHtml(r.reason)||'—'}</td>
+    <td>${escapeHtml(r.note)||'—'}</td>
+    <td class="fw600">${inr(r.amount)}</td>
+    <td class="${r.paidLater?'text-green fw600':''}">${r.paidLater?inr(r.paidLater):'—'}</td>
+    <td class="fw600">${r.active?inr(r.standing):'—'}</td>
+    <td style="text-decoration:none">${r.active?`<button class="btn btn-secondary btn-sm" onclick="undoWriteoff('${jsq(r.id)}')">Undo</button>`:`<span class="badge badge-cancelled">Undone${r.voidDate?' '+fmtDate(r.voidDate):''}</span>`}</td>
+  </tr>`).join('')+`<tr style="font-weight:700;background:var(--surface)"><td colspan="6" style="text-align:right">Total (${act.length} active)</td><td>${inr(tot('amount'))}</td><td>${inr(tot('paidLater'))}</td><td>${inr(tot('standing'))}</td><td></td></tr>`;
+}
+function exportWriteoffReport(fmt){
+  const month=(document.getElementById('woMonth')||{}).value||'';
+  const showUndone=!!(document.getElementById('woShowUndone')||{}).checked;
+  const rows=getWriteoffRows(month,showUndone);
+  if(!rows.length){ toast('No write-offs to export','error'); return; }
+  const headers=['Date','ID','Name','Mobile','Reason','Note','Written off','Paid later','Still written off','Status'];
+  const data=rows.map(r=>[r.date,r.patid,r.name,r.mobile,r.reason,r.note,r.amount,r.paidLater,r.standing,r.active?'Active':('Undone '+r.voidDate).trim()]);
+  const tag=month||todayStr();
+  if(fmt==='xls'){
+    const esc=c=>String(c??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table><tr>${headers.map(c=>`<th style="background:#5c6b73;color:#fff;font-weight:bold">${c}</th>`).join('')}</tr>${data.map(row=>`<tr>${row.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></body></html>`;
+    const a=document.createElement('a'); a.href='data:application/vnd.ms-excel;charset=utf-8,'+encodeURIComponent(html); a.download=`CareCure_WrittenOff_${tag}.xls`; a.click();
+    toast('Written-off Excel exported','success');
+  } else {
+    const csv=[toCSVRow(headers),...data.map(toCSVRow)].join('\n');
+    const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv); a.download=`CareCure_WrittenOff_${tag}.csv`; a.click();
+    toast('Written-off CSV exported','success');
   }
 }
 
@@ -5706,7 +5881,7 @@ function downloadBackup(){
       app: 'CareCure IVF'
     }
   };
-  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands'];
+  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
   STORES.forEach(k => { backup[k] = DB[k] || []; });
 
   const json = JSON.stringify(backup, null, 2);
@@ -5769,7 +5944,7 @@ function handleRestoreFile(file){
 function confirmRestore(){
   if(!_pendingRestoreData){ toast('No backup loaded','error'); return; }
   if(!confirm('This will REPLACE ALL current data with the backup. Are you sure?')) return;
-  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands'];
+  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
   STORES.forEach(k => { DB[k] = _pendingRestoreData[k] || []; });
   normalizeAllDates();
   _pendingRestoreData = null;
@@ -5972,7 +6147,9 @@ function buildSummaryHTML(id){
 
   const totalPkg = getTotalPackage(pid);
   const totalPaid = getTotalPaid(pid);
-  const balance = totalPkg - totalPaid;
+  const writtenOff = getEffectiveWrittenOff(pid);   // v25
+  const woList = getWriteoffs(pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const balance = getBalance(pid);
   const lmp = getLMP(pid);
   const today = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
 
@@ -6107,6 +6284,7 @@ function buildSummaryHTML(id){
   let payHtml = `<div class="s-fin">
       <div class="fc pkg"><div class="fl">Package Total</div><div class="fv">${sMoney(totalPkg)}</div></div>
       <div class="fc paid"><div class="fl">Total Paid</div><div class="fv">${sMoney(totalPaid)}</div></div>
+      ${writtenOff?`<div class="fc wo"><div class="fl">Written Off</div><div class="fv">${sMoney(writtenOff)}</div></div>`:''}
       <div class="fc bal"><div class="fl">Balance Due</div><div class="fv">${sMoney(balance)}</div></div>
     </div>`;
   if(!pays.length){ payHtml += '<div class="s-none">No payment records.</div>'; }
@@ -6122,6 +6300,12 @@ function buildSummaryHTML(id){
       <thead><tr><th>Date</th><th>Receipt</th><th>Category</th><th>Method</th><th class="num">Amount</th><th>Cleared</th></tr></thead>
       <tbody>${prows}</tbody>
       <tfoot><tr style="font-weight:700;background:var(--surface)"><td colspan="4" style="text-align:right">Total Paid</td><td class="num">${totalPaid.toLocaleString('en-IN')}</td><td></td></tr></tfoot>
+    </table>`;
+  }
+  if(woList.length){
+    payHtml += `<div class="s-sub">Written off (not money received)</div><table class="s-tbl">
+      <thead><tr><th>Date</th><th>Reason</th><th>Note</th><th class="num">Amount</th></tr></thead>
+      <tbody>${woList.map(w=>`<tr><td>${sVal(fmtDate(w.date))}</td><td>${sVal(w.reason)}</td><td>${sVal(w.note)}</td><td class="num">${(+w.amount||0).toLocaleString('en-IN')}</td></tr>`).join('')}</tbody>
     </table>`;
   }
 
