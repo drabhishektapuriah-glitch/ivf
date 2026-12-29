@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v25)</title>
+<title>Care & Cure IVF — Clinical Management (v25.1)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -1737,6 +1737,7 @@ async function loadAllFromSheets(){
     normalizeAllDates();   // convert any non-ISO dates from Sheets to YYYY-MM-DD
     seedInjBrandsIfEmpty();
     saveLocal();           // mirror to localStorage so offline reload works
+    if(window._woPending){ window._woPending=0; save('payments'); }   // v25.1: send write-offs kept only on this device
     hideLoading();
     populateInjBrandSelect();
     renderAll();
@@ -1755,6 +1756,9 @@ async function loadAllFromSheets(){
 
 // ── Save a single store back to Google Sheets
 async function save(store){
+  // v25.1: the Apps Script only knows its original tabs, so write-offs are stored as
+  // marked rows (amount 0, category "Write-off") inside the Payments tab.
+  if(store==='writeoffs') store='payments';
   saveLocal();   // always write through to localStorage first
   const url = getScriptUrl();
   if(!isScriptUrlValid(url)) return;
@@ -1762,7 +1766,8 @@ async function save(store){
     // Sheets cells can hold scalars; arrays/objects need to be stringified or
     // they collapse to "[object Object]". The matching deserialization runs in
     // normalizeAllDates() after getAll.
-    const dataForSheets = serializeForSheets(DB[store]);
+    const rows = store==='payments' ? (DB.payments||[]).concat((DB.writeoffs||[]).map(woToRow)) : DB[store];
+    const dataForSheets = serializeForSheets(rows);
     const body = JSON.stringify({ action:'save', store, data: dataForSheets });
     const res = await fetch(url, { method:'POST', body, headers:{'Content-Type':'text/plain'} });
     const result = await res.json();
@@ -1976,6 +1981,7 @@ function normalizeAllDates(){
     normalizeDateFields(c, ['stimdate','opudate','etprepdate','etdate','lmp','betadate','lastvisit','nextvisit','hyst_date']);
     normalizeTimeFields(c, ['stimtime','oputime','ettime']);
   });
+  window._woPending = woSplitFromPayments();   // v25.1: pull write-off rows out of Payments
   DB.payments.forEach(p  => normalizeDateFields(p, ['date']));
   // v25: write-offs (Close due). Older data has no such store — start empty.
   if(!Array.isArray(DB.writeoffs)) DB.writeoffs = [];
@@ -2058,6 +2064,41 @@ function getPackage(patid){ return getTotalPackage(patid); }  // sum all cycles
 // Money received after a write-off is counted normally and reduces the part of the
 // write-off still standing, so the balance never goes below zero because of a write-off.
 function woActive(w){ return !!w && String(w.voided||'').toUpperCase()!=='Y'; }
+// v25.1: Sheet storage of write-offs = a Payments row with amount 0, category "Write-off",
+// the details as JSON in "ref" and a readable line in "remarks". Never counted as money.
+function woToRow(w){
+  const amt=+w.amount||0, undone=!woActive(w);
+  return { id:w.id, patid:w.patid, date:w.date||'', receipt:'', package:'', amount:0, method:'',
+    ref:JSON.stringify({wo:1,amt,reason:w.reason||'',note:w.note||'',created:w.created||'',voided:undone?'Y':'',void_date:w.void_date||'',void_note:w.void_note||''}),
+    category:'Write-off',
+    remarks:'Write-off ₹'+amt.toLocaleString('en-IN')+' · '+(w.reason||'')+(w.note?' · '+w.note:'')+(undone?' · UNDONE '+(w.void_date||''):''),
+    cleared:'Write-off' };
+}
+function woRowData(r){
+  if(!r||String(r.category||'').trim()!=='Write-off') return null;
+  let j=null; try{ j=JSON.parse(String(r.ref||'')); }catch(e){ return null; }
+  return (j&&j.wo)?j:null;
+}
+// Moves write-off rows out of DB.payments into DB.writeoffs and merges them with any kept on
+// this device (by id; an undo is never lost). Returns how many exist only on this device.
+function woSplitFromPayments(){
+  const local=Array.isArray(DB.writeoffs)?DB.writeoffs:[];
+  const keep=[], byId=new Map();
+  (DB.payments||[]).forEach(r=>{
+    const j=woRowData(r); if(!j){ keep.push(r); return; }
+    byId.set(String(r.id),{ id:r.id, patid:r.patid, date:r.date||'', amount:+j.amt||0, reason:j.reason||'', note:j.note||'', created:j.created||'', voided:String(j.voided||'').toUpperCase()==='Y'?'Y':'', void_date:j.void_date||'', void_note:j.void_note||'' });
+  });
+  DB.payments=keep;
+  let pending=0;
+  local.forEach(w=>{
+    if(!w||w.id==null) return;
+    const k=String(w.id), s=byId.get(k);
+    if(!s){ byId.set(k,w); pending++; }
+    else if(!woActive(w)&&woActive(s)){ byId.set(k,w); pending++; }
+  });
+  DB.writeoffs=[...byId.values()];
+  return pending;
+}
 function getWriteoffs(patid){ return (DB.writeoffs||[]).filter(w=>woActive(w)&&samePat(w.patid,patid)); }
 function getTotalWrittenOff(patid){ return getWriteoffs(patid).reduce((s,w)=>s+(+w.amount||0),0); }
 function getEffectiveWrittenOff(patid){
