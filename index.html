@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v25.1)</title>
+<title>Care & Cure IVF — Clinical Management (v26)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -254,6 +254,28 @@ tbody td{padding:9px 12px;vertical-align:middle}
   .s-sec{break-inside:avoid;page-break-inside:avoid}
   @page{margin:13mm}
 }
+/* v26 sign-in & access */
+#authOverlay{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#005f73,#0a9396);display:none;align-items:center;justify-content:center;padding:20px;font-family:var(--font)}
+#authOverlay.open{display:flex}
+.auth-card{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:100%;max-width:380px;padding:28px 26px}
+.auth-card h2{font-family:'Playfair Display',serif;color:var(--teal);font-size:1.35rem;margin-bottom:4px}
+.auth-card p.sub{color:var(--ink3);font-size:.82rem;margin-bottom:18px}
+.auth-card label{display:block;font-size:.72rem;font-weight:600;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase;margin:12px 0 5px}
+.auth-card input{width:100%;padding:10px 12px;border:1.5px solid #d5e3e8;border-radius:8px;font-size:.95rem;font-family:var(--font)}
+.auth-card input:focus{outline:none;border-color:var(--teal2)}
+.auth-card .btn{width:100%;justify-content:center;margin-top:18px;padding:11px}
+.auth-msg{margin-top:12px;font-size:.82rem;color:var(--rose);min-height:1.2em}
+.auth-msg.ok{color:var(--sage)}
+.topbar-user{display:none;align-items:center;gap:8px;white-space:nowrap}
+.topbar-user .who{color:#fff;font-size:.76rem;font-weight:600}
+.topbar-user .role{color:var(--amber3);font-size:.68rem;font-weight:400;margin-left:4px}
+.topbar-user button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:6px;padding:4px 10px;font-size:.72rem;cursor:pointer}
+.topbar-user button:hover{background:rgba(255,255,255,.22)}
+.acc-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:600}
+.acc-on{background:#e3f4ea;color:#2d6a4f}.acc-off{background:var(--rose4);color:var(--rose)}.acc-lock{background:#fff3cd;color:#7a4100}
+.acc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.acc-form label{display:block;font-size:.7rem;font-weight:600;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase;margin-bottom:5px}
+.acc-form input,.acc-form select{width:100%;padding:8px 10px;border:1.5px solid #d5e3e8;border-radius:7px;font-family:var(--font);font-size:.85rem}
 </style>
 </head>
 <body>
@@ -278,16 +300,63 @@ tbody td{padding:9px 12px;vertical-align:middle}
     <button class="nav-btn" onclick="showPage('donors')">🥚 Egg Donors</button>
     <button class="nav-btn" onclick="showPage('injbrands')">💉 Inj Brands</button>
     <button class="nav-btn" onclick="showPage('imgserver')">🖼 Image Server</button>
-    <button class="nav-btn" onclick="showPage('backup')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)">&#128190; Backup</button>
-    <button class="nav-btn" onclick="showPage('settings')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)">&#9881; Settings</button>
+    <button class="nav-btn" data-admin="1" onclick="showPage('access')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)">&#128274; Access</button>
+    <button class="nav-btn" data-admin="1" onclick="showPage('backup')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)">&#128190; Backup</button>
+    <button class="nav-btn" data-admin="1" onclick="showPage('settings')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)">&#9881; Settings</button>
   </nav>
+  <div class="topbar-user" id="topbarUser"><span class="who" id="topbarWho"></span><button onclick="openChangePassword()">Password</button><button onclick="authSignOut()">Sign out</button></div>
   <div class="topbar-date" id="topbarDate"></div>
 </div>
 
 <div class="toast-container" id="toastContainer"></div>
 
+<!-- v26: Sign-in. Nothing is loaded from the sheet until someone signs in. -->
+<div id="authOverlay" class="open">
+  <form class="auth-card" id="authForm" onsubmit="authSubmit(event)" autocomplete="on">
+    <h2>Care &amp; Cure IVF</h2>
+    <p class="sub">Sign in to open patient records.</p>
+    <label for="auth_mobile">Login ID (mobile number)</label>
+    <input id="auth_mobile" name="username" inputmode="numeric" autocomplete="username" maxlength="14" required>
+    <label for="auth_password">Password</label>
+    <input id="auth_password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn btn-primary" id="authBtn" type="submit">Sign in</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </form>
+</div>
+
+<div class="modal-overlay" id="modalChangePw">
+<div class="modal" style="max-width:420px">
+  <div class="modal-head"><h3>Change your password</h3><button class="modal-close" onclick="closeModal('modalChangePw')">&times;</button></div>
+  <div class="modal-body">
+    <div class="acc-form" style="grid-template-columns:1fr">
+      <div><label>Current password</label><input id="cpw_old" type="password" autocomplete="current-password"></div>
+      <div><label>New password (at least 6 characters)</label><input id="cpw_new" type="password" autocomplete="new-password"></div>
+      <div><label>New password again</label><input id="cpw_new2" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="auth-msg" id="cpw_msg"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalChangePw')">Cancel</button><button class="btn btn-primary" onclick="submitChangePassword()">Change password</button></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="modalResetPw">
+<div class="modal" style="max-width:420px">
+  <div class="modal-head"><h3 id="rpw_title">Set a new password</h3><button class="modal-close" onclick="closeModal('modalResetPw')">&times;</button></div>
+  <div class="modal-body">
+    <p style="font-size:.82rem;color:var(--ink3);margin-bottom:12px">Give this password to the person directly. Their current sign-in ends at once.</p>
+    <input type="hidden" id="rpw_mobile">
+    <div class="acc-form" style="grid-template-columns:1fr">
+      <div><label>New password (at least 6 characters)</label><input id="rpw_new" type="password" autocomplete="new-password"></div>
+      <div><label>New password again</label><input id="rpw_new2" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="auth-msg" id="rpw_msg"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalResetPw')">Cancel</button><button class="btn btn-primary" onclick="submitResetPassword()">Save password</button></div>
+</div>
+</div>
+
 <!-- Loading Overlay -->
-<div id="gsLoadingOverlay" style="display:flex;position:fixed;inset:0;background:rgba(0,95,115,0.82);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:16px">
+<div id="gsLoadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,95,115,0.82);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:16px">
   <div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite"></div>
   <div id="gsLoadingMsg" style="color:#fff;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:500;letter-spacing:.3px">Loading from Google Sheets…</div>
   <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
@@ -1685,22 +1754,18 @@ function hideLoading(){
 // ── Load ALL data from Google Sheets on startup
 async function loadAllFromSheets(){
   const url = getScriptUrl();
+  window._sheetLoaded = false;
+  // v26: no local-only mode — patient data opens only for a signed-in user.
+  if(!authCurrent()){ authShow(''); return; }
   if(!isScriptUrlValid(url)){
-    const b = document.getElementById('gsSetupBanner'); if(b) b.style.display='flex';
-    toast('Sheets sync not configured — running in local-only mode','info');
-    loadLocal();
-    seedInjBrandsIfEmpty();
-    populateInjBrandSelect();
-    renderAll();
-    hideLoading();
-    setTimeout(()=>{ try{ warnUnlinkedEpisodes(); }catch(e){} },1200);
+    toast('The Google Sheet address is not set. Ask the admin to check Settings.','error');
+    authSignOut('The Google Sheet address is not set on this device. Ask the admin.');
     return;
   }
   showLoading('Loading patient data from Google Sheets…');
   try {
-    const res = await fetch(url + '?action=getAll', {method:'GET'});
-    const data = await res.json();
-    if(data.error){ toast('Sheets error: '+data.error,'error'); hideLoading(); return; }
+    const data = await apiPost('getAll');
+    if(data.error){ toast('Sheets error: '+(data.message||data.error),'error'); hideLoading(); return; }
     // Load localStorage as the baseline so a transient Sheets-empty response
     // doesn't wipe data the user has saved locally (e.g. when a particular
     // store's Sheets save was previously failing). Sheets data overrides
@@ -1736,15 +1801,18 @@ async function loadAllFromSheets(){
     if(restoredTotal) toast(`⚠ ${restoredTotal} visit date(s) were missing in Google Sheets (${restoredStores.join(', ')}) and restored from this device. Add the missing column headers to those sheet tabs.`,'error');
     normalizeAllDates();   // convert any non-ISO dates from Sheets to YYYY-MM-DD
     seedInjBrandsIfEmpty();
+    window._sheetLoaded = true;   // v26: saves to the sheet are allowed only after a full load
     saveLocal();           // mirror to localStorage so offline reload works
-    if(window._woPending){ window._woPending=0; save('payments'); }   // v25.1: send write-offs kept only on this device
+    if(window._woPending){ window._woPending=0; save('payments').then(ok=>{ if(ok) window._woSynced=true; }); }   // v25.1: send write-offs kept only on this device
+    else window._woSynced = true;
     hideLoading();
     populateInjBrandSelect();
     renderAll();
     toast('Data loaded from Google Sheets','success');
     setTimeout(()=>{ try{ warnUnlinkedEpisodes(); }catch(e){} },3500);
   } catch(e){
-    toast('Could not connect to Google Sheets — using local copy','error');
+    if(e && e.authLost) return;   // v26: sign-in ended — page already locked
+    toast('Could not connect to Google Sheets — showing this device\'s copy. Changes are not saved to the sheet until you reload.','error');
     loadLocal();
     seedInjBrandsIfEmpty();
     populateInjBrandSelect();
@@ -1761,19 +1829,27 @@ async function save(store){
   if(store==='writeoffs') store='payments';
   saveLocal();   // always write through to localStorage first
   const url = getScriptUrl();
-  if(!isScriptUrlValid(url)) return;
+  if(!isScriptUrlValid(url)) return false;
+  if(!authCurrent()){ authShow('Please sign in again.'); return false; }
+  // v26: never send a store to the sheet unless this session loaded the sheet in full —
+  // a half-empty browser must not save over the real data.
+  if(!window._sheetLoaded){
+    if(!window._notLoadedWarned){ window._notLoadedWarned=1; toast('Not saved to Google Sheets: the sheet did not load on this device. Reload the page; your change is kept on this device only.','error'); }
+    return false;
+  }
   try {
     // Sheets cells can hold scalars; arrays/objects need to be stringified or
     // they collapse to "[object Object]". The matching deserialization runs in
     // normalizeAllDates() after getAll.
     const rows = store==='payments' ? (DB.payments||[]).concat((DB.writeoffs||[]).map(woToRow)) : DB[store];
     const dataForSheets = serializeForSheets(rows);
-    const body = JSON.stringify({ action:'save', store, data: dataForSheets });
-    const res = await fetch(url, { method:'POST', body, headers:{'Content-Type':'text/plain'} });
-    const result = await res.json();
-    if(result && result.error) toast('Sheets save error ('+store+'): '+result.error,'error');
+    const result = await apiPost('save', { store, data: dataForSheets });
+    if(result && result.error){ toast('Sheets save error ('+store+'): '+(result.message||result.error),'error'); return false; }
+    return true;
   } catch(e){
+    if(e && e.authLost) return false;
     toast('Save to Sheets failed — local copy kept','error');
+    return false;
   }
 }
 
@@ -2314,12 +2390,14 @@ function cycleStatus(cy){
 
 // ── NAVIGATION
 function showPage(id){
+  if(ADMIN_PAGES.includes(id) && !authIsAdmin()){ toast('Only an admin can open this page','error'); return; }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>{ if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+id+"'")) b.classList.add('active'); });
   if(id==='backup'){ renderBackupHistory(); return; }
   if(id==='settings'){ renderSettings(); return; }
+  if(id==='access'){ accLoad(); return; }
   if(id==='summary'){ sumOnShow(); return; }
   if(id==='insights'){ renderInsights(); return; }
   renderAll();
@@ -5836,8 +5914,8 @@ async function v18PingScript(){
   if(!isScriptUrlValid(url)){ el.innerHTML=''; return; }
   try{
     const r=await (await fetch(url+'?action=ping')).json();
-    if(r&&r.version){ el.innerHTML='<span style="color:var(--sage);font-weight:700">✔ Apps Script '+escapeHtml(r.version)+'</span> <span style="color:var(--ink4);font-size:.74rem">— adds missing columns automatically, case-insensitive tab names, save lock &amp; empty-wipe guard</span>'; }
-    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — paste <b>CareCure_AppsScript_v22.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version). The app still works meanwhile.';
+    if(r&&r.version&&r.auth){ el.innerHTML='<span style="color:var(--sage);font-weight:700">✔ Apps Script '+escapeHtml(r.version)+'</span> <span style="color:var(--ink4);font-size:.74rem">— sign-in required, adds missing columns automatically, case-insensitive tab names, save lock &amp; empty-wipe guard</span>'; }
+    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — it does not check sign-in. Paste <b>CareCure_AppsScript_v26.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version).';
   }catch(e){ el.innerHTML='<span style="color:var(--ink4)">Apps Script version: could not reach script</span>'; }
 }
 function v18CopyHeaders(store){
@@ -5850,12 +5928,13 @@ function v18CopyHeaders(store){
 }
 async function v18Recheck(){
   const url=getScriptUrl(); if(!isScriptUrlValid(url)){ renderV18Check(); return; }
-  try{ const res=await fetch(url+'?action=getAll'); window._v18SheetData=await res.json(); toast('Sheet re-read','success'); }
+  try{ window._v18SheetData=await apiPost('getAll'); toast('Sheet re-read','success'); }
   catch(e){ toast('Could not reach Google Sheets','error'); }
   renderV18Check();
 }
 // ── v18: one-time "take a backup first" prompt ────────────────────────────
 function v18FirstRun(){
+  if(!authIsAdmin()) return;
   try{ if(localStorage.getItem('cc_v18_ack')) return; }catch(e){ return; }
   if(document.getElementById('v18FirstRun')) return;
   const d=document.createElement('div'); d.id='v18FirstRun';
@@ -5983,6 +6062,7 @@ function handleRestoreFile(file){
 }
 
 function confirmRestore(){
+  if(!authIsAdmin()){ toast('Only an admin can restore a backup','error'); return; }
   if(!_pendingRestoreData){ toast('No backup loaded','error'); return; }
   if(!confirm('This will REPLACE ALL current data with the backup. Are you sure?')) return;
   const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
@@ -6087,8 +6167,7 @@ async function testSettingsConnection(){
   out.innerHTML = '<div style="background:var(--teal4);color:var(--teal);padding:10px 14px;border-radius:8px;font-size:.82rem">Testing connection…</div>';
   try {
     const t0 = Date.now();
-    const res = await fetch(url + '?action=getAll', {method:'GET'});
-    const data = await res.json();
+    const data = await apiPost('getAll');
     const ms = Date.now() - t0;
     if(data && data.error){
       out.innerHTML = '<div style="background:var(--rose4);color:var(--rose);padding:10px 14px;border-radius:8px;font-size:.82rem">Server returned error: '+escapeHtml(data.error)+'</div>';
@@ -6503,7 +6582,260 @@ function exportSummaryWord(){
   toast('Word document downloaded','success');
 }
 
-loadAllFromSheets();
+
+// ══════════════════════════════════════════════════════════════════
+// v26 — SIGN-IN AND ACCESS CONTROL
+// The sheet script checks every read and save; this page only holds the
+// sign-in for this browser (token + expiry) and clears patient data from
+// the browser when the sign-in ends or is refused.
+// ══════════════════════════════════════════════════════════════════
+const AUTH_KEY = 'cc_auth';
+const ADMIN_PAGES = ['access', 'backup', 'settings'];
+
+function authCurrent(){
+  try{
+    const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if(a && a.token && a.exp && a.exp > Date.now()) return a;
+  }catch(e){}
+  return null;
+}
+function authIsAdmin(){ const a = authCurrent(); return !!(a && a.user && a.user.role === 'admin'); }
+
+// Remove patient records kept in this browser. Write-offs made on an older version
+// and not yet sent to the sheet are kept until the next successful load sends them.
+function wipeLocalPatientData(){
+  const keepWo = !window._woSynced;
+  STORES.forEach(k => {
+    if(k === 'writeoffs' && keepWo) return;
+    try{ localStorage.removeItem('cc_'+k); }catch(e){}
+    DB[k] = [];
+  });
+  try{ localStorage.removeItem('cc_backup_hist'); }catch(e){}
+  window._sheetLoaded = false;
+}
+
+// Every call to the sheet script goes through here (POST, text/plain, token in the body).
+async function apiPost(action, payload){
+  const url = getScriptUrl();
+  const a = authCurrent();
+  const body = Object.assign({}, payload || {}, { action });
+  if(a && action !== 'login') body.token = a.token;
+  const res = await fetch(url, { method:'POST', body: JSON.stringify(body), headers:{'Content-Type':'text/plain'} });
+  const data = await res.json();
+  if(data && data.error === 'AUTH' && action !== 'login' && action !== 'logout'){
+    authLost('Your sign-in has ended or your access was changed. Please sign in again.');
+    const err = new Error('AUTH'); err.authLost = true; throw err;
+  }
+  return data;
+}
+
+function authApplyUser(){
+  const a = authCurrent();
+  const box = document.getElementById('topbarUser');
+  if(box){
+    box.style.display = a ? 'flex' : 'none';
+    const who = document.getElementById('topbarWho');
+    if(who && a) who.innerHTML = escapeHtml(a.user.name || a.user.mobile) + '<span class="role">' + (a.user.role === 'admin' ? 'Admin' : 'Staff') + '</span>';
+  }
+  const admin = authIsAdmin();
+  document.querySelectorAll('.nav-btn[data-admin]').forEach(b => { b.style.display = admin ? '' : 'none'; });
+}
+
+function authShow(msg){
+  hideLoading();
+  const ov = document.getElementById('authOverlay');
+  if(ov) ov.classList.add('open');
+  const m = document.getElementById('authMsg');
+  if(m){ m.className = 'auth-msg'; m.textContent = msg || ''; }
+  const pw = document.getElementById('auth_password'); if(pw) pw.value = '';
+  authApplyUser();
+  setTimeout(()=>{ const i = document.getElementById(document.getElementById('auth_mobile').value ? 'auth_password' : 'auth_mobile'); if(i) i.focus(); }, 50);
+}
+
+// Sign-in refused or ended: forget the session, clear patient data, lock the page.
+function authLost(msg){
+  try{ localStorage.removeItem(AUTH_KEY); }catch(e){}
+  wipeLocalPatientData();
+  try{ sessionStorage.setItem('cc_auth_msg', msg || ''); }catch(e){}
+  location.reload();
+}
+
+async function authSignOut(msg){
+  const a = authCurrent();
+  if(a){ try{ await apiPost('logout'); }catch(e){} }
+  authLost(typeof msg === 'string' ? msg : 'You have signed out.');
+}
+
+async function authSubmit(ev){
+  if(ev) ev.preventDefault();
+  const m = document.getElementById('authMsg'), btn = document.getElementById('authBtn');
+  const mobile = document.getElementById('auth_mobile').value.trim();
+  const password = document.getElementById('auth_password').value;
+  if(!mobile || !password){ m.textContent = 'Enter your login ID and password.'; return; }
+  if(!isScriptUrlValid(getScriptUrl())){ m.textContent = 'The Google Sheet address on this device is not valid. Ask the admin.'; return; }
+  btn.disabled = true; m.className = 'auth-msg ok'; m.textContent = 'Signing in…';
+  try{
+    const r = await apiPost('login', { mobile, password });
+    if(!r || !r.ok){
+      m.className = 'auth-msg';
+      m.textContent = (r && /Unknown action/i.test(r.error||'')) ? 'The Google Sheet script has not been updated for sign-in yet. Ask the admin.'
+        : (r && (r.error === 'AUTH' ? 'Please try again.' : r.error)) || 'Could not sign in.';
+      btn.disabled = false; return;
+    }
+    // A different person on this browser: don't show the previous person's cached copy.
+    let prev = '';
+    try{ prev = localStorage.getItem('cc_last_user') || ''; }catch(e){}
+    if(prev && prev !== r.user.mobile){ window._woSynced = false; wipeLocalPatientData(); }
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ token: r.token, exp: r.expires, user: r.user }));
+    try{ localStorage.setItem('cc_last_user', r.user.mobile); }catch(e){}
+    document.getElementById('auth_password').value = '';
+    document.getElementById('authOverlay').classList.remove('open');
+    btn.disabled = false; m.textContent = '';
+    authApplyUser();
+    await loadAllFromSheets();
+  }catch(e){
+    btn.disabled = false; m.className = 'auth-msg';
+    m.textContent = 'Could not reach the Google Sheet. Check the internet connection and try again.';
+  }
+}
+
+function authStart(){
+  let msg = '';
+  try{ msg = sessionStorage.getItem('cc_auth_msg') || ''; sessionStorage.removeItem('cc_auth_msg'); }catch(e){}
+  const a = authCurrent();
+  if(!a){
+    // No valid sign-in on this browser: drop any patient copy left by an older version.
+    try{ localStorage.removeItem(AUTH_KEY); }catch(e){}
+    wipeLocalPatientData();
+    authShow(msg);
+    return;
+  }
+  document.getElementById('authOverlay').classList.remove('open');
+  authApplyUser();
+  loadAllFromSheets();
+}
+
+// End the sign-in on this browser when it expires, even if the page stays open.
+setInterval(()=>{
+  try{
+    const raw = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if(raw && raw.exp && raw.exp <= Date.now()) authLost('Your sign-in ended after 12 hours. Please sign in again.');
+    else if(!raw && document.getElementById('authOverlay') && !document.getElementById('authOverlay').classList.contains('open')) authLost('Please sign in again.');
+  }catch(e){}
+}, 60000);
+
+// ── Change own password ───────────────────────────────────────────
+function openChangePassword(){
+  ['cpw_old','cpw_new','cpw_new2'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('cpw_msg').textContent = '';
+  document.getElementById('modalChangePw').classList.add('open');
+}
+async function submitChangePassword(){
+  const m = document.getElementById('cpw_msg');
+  const o = document.getElementById('cpw_old').value, n = document.getElementById('cpw_new').value, n2 = document.getElementById('cpw_new2').value;
+  if(n.length < 6){ m.className='auth-msg'; m.textContent = 'The new password needs at least 6 characters.'; return; }
+  if(n !== n2){ m.className='auth-msg'; m.textContent = 'The two new passwords do not match.'; return; }
+  try{
+    const r = await apiPost('changePassword', { oldPassword: o, newPassword: n });
+    if(!r.ok){ m.className='auth-msg'; m.textContent = r.error || 'Could not change the password.'; return; }
+    closeModal('modalChangePw');
+    authLost('Password changed. Please sign in with the new password.');
+  }catch(e){ if(!(e && e.authLost)){ m.className='auth-msg'; m.textContent = 'Could not reach the Google Sheet.'; } }
+}
+
+// ── Access screen (admin) ─────────────────────────────────────────
+let ACC_USERS = [];
+async function accLoad(){
+  const body = document.getElementById('accBody'); if(!body) return;
+  body.innerHTML = '<tr><td colspan="6" class="tbl-empty">Loading…</td></tr>';
+  try{
+    const r = await apiPost('users');
+    if(!r.ok){ body.innerHTML = '<tr><td colspan="6" class="tbl-empty">'+escapeHtml(r.error||'Could not load')+'</td></tr>'; return; }
+    ACC_USERS = r.users || []; accRender();
+  }catch(e){ if(!(e && e.authLost)) body.innerHTML = '<tr><td colspan="6" class="tbl-empty">Could not reach the Google Sheet.</td></tr>'; }
+}
+function accRender(){
+  const body = document.getElementById('accBody'); if(!body) return;
+  const me = (authCurrent()||{user:{}}).user.mobile;
+  if(!ACC_USERS.length){ body.innerHTML = '<tr><td colspan="6" class="tbl-empty">No logins yet.</td></tr>'; return; }
+  const td = 'style="padding:9px 12px;border-bottom:1px solid #edf2f7"';
+  body.innerHTML = ACC_USERS.slice().sort((a,b)=> (b.active-a.active) || String(a.name).localeCompare(String(b.name))).map(u => {
+    const status = !u.active ? '<span class="acc-badge acc-off">Blocked</span>'
+      : u.locked ? '<span class="acc-badge acc-lock">Locked 15 min</span>'
+      : !u.hasPassword ? '<span class="acc-badge acc-lock">No password</span>'
+      : '<span class="acc-badge acc-on">Allowed</span>';
+    const mob = escapeHtml(u.mobile);
+    const self = u.mobile === me;
+    const roleSel = `<select onchange="accSetRole('${mob}',this.value)" ${self?'disabled title="You cannot change your own role"':''} style="padding:4px 6px;border-radius:6px;border:1px solid #d5e3e8">
+        <option value="staff" ${u.role==='staff'?'selected':''}>Staff</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>`;
+    const toggle = u.active
+      ? (self ? '' : `<button class="btn btn-sm btn-danger" onclick="accSetActive('${mob}',false)">Block</button>`)
+      : `<button class="btn btn-sm btn-primary" onclick="accSetActive('${mob}',true)">Allow</button>`;
+    return `<tr><td ${td}><b>${escapeHtml(u.name||'')}</b>${self?' <span style="color:var(--ink4);font-size:.72rem">(you)</span>':''}</td>
+      <td ${td} style="font-family:var(--mono)">${mob}</td><td ${td}>${roleSel}</td><td ${td}>${status}</td>
+      <td ${td}>${u.lastSignin?escapeHtml(String(u.lastSignin).replace('T',' ').slice(0,16)):'—'}</td>
+      <td ${td}><div style="display:flex;gap:6px;flex-wrap:wrap">${toggle}<button class="btn btn-sm btn-secondary" onclick="accOpenReset('${mob}')">Set password</button></div></td></tr>`;
+  }).join('');
+}
+function accMsg(t, ok){ const m = document.getElementById('acc_msg'); if(m){ m.className = 'auth-msg' + (ok?' ok':''); m.textContent = t || ''; } }
+async function accAddUser(){
+  const mobile = document.getElementById('acc_mobile').value.trim(), name = document.getElementById('acc_name').value.trim();
+  const role = document.getElementById('acc_role').value, password = document.getElementById('acc_pw').value;
+  if(mobile.replace(/\D/g,'').length < 10){ accMsg('Enter a 10-digit mobile number.'); return; }
+  if(!name){ accMsg('Enter a name.'); return; }
+  if(password.length < 6){ accMsg('The first password needs at least 6 characters.'); return; }
+  try{
+    const r = await apiPost('userSave', { mobile, name, role, password, isNew: true });
+    if(!r.ok){ accMsg(r.error || 'Could not add.'); return; }
+    ['acc_mobile','acc_name','acc_pw'].forEach(id => { document.getElementById(id).value=''; });
+    accMsg(name + ' can now sign in.', true);
+    ACC_USERS = r.users || ACC_USERS; accRender();
+  }catch(e){ if(!(e && e.authLost)) accMsg('Could not reach the Google Sheet.'); }
+}
+async function accSetActive(mobile, active){
+  const u = ACC_USERS.find(x => x.mobile === mobile) || {};
+  if(!active && !confirm('Block ' + (u.name||mobile) + '? Their sign-in ends at once.')) return;
+  try{
+    const r = await apiPost('userSetActive', { mobile, active });
+    if(!r.ok){ accMsg(r.error || 'Could not change.'); return; }
+    accMsg((u.name||mobile) + (active ? ' can sign in again.' : ' is blocked.'), true);
+    ACC_USERS = r.users || ACC_USERS; accRender();
+  }catch(e){ if(!(e && e.authLost)) accMsg('Could not reach the Google Sheet.'); }
+}
+async function accSetRole(mobile, role){
+  const u = ACC_USERS.find(x => x.mobile === mobile) || {};
+  try{
+    const r = await apiPost('userSave', { mobile, name: u.name, role });
+    if(!r.ok){ accMsg(r.error || 'Could not change.'); accRender(); return; }
+    accMsg((u.name||mobile) + ' is now ' + (role==='admin'?'an admin':'staff') + '.', true);
+    ACC_USERS = r.users || ACC_USERS; accRender();
+  }catch(e){ if(!(e && e.authLost)) accMsg('Could not reach the Google Sheet.'); }
+}
+function accOpenReset(mobile){
+  const u = ACC_USERS.find(x => x.mobile === mobile) || {};
+  document.getElementById('rpw_mobile').value = mobile;
+  document.getElementById('rpw_title').textContent = 'New password for ' + (u.name || mobile);
+  ['rpw_new','rpw_new2'].forEach(id => { document.getElementById(id).value=''; });
+  document.getElementById('rpw_msg').textContent = '';
+  document.getElementById('modalResetPw').classList.add('open');
+}
+async function submitResetPassword(){
+  const m = document.getElementById('rpw_msg'), mobile = document.getElementById('rpw_mobile').value;
+  const n = document.getElementById('rpw_new').value, n2 = document.getElementById('rpw_new2').value;
+  if(n.length < 6){ m.className='auth-msg'; m.textContent = 'The password needs at least 6 characters.'; return; }
+  if(n !== n2){ m.className='auth-msg'; m.textContent = 'The two passwords do not match.'; return; }
+  try{
+    const r = await apiPost('userResetPassword', { mobile, password: n });
+    if(!r.ok){ m.className='auth-msg'; m.textContent = r.error || 'Could not save.'; return; }
+    closeModal('modalResetPw');
+    const me = (authCurrent()||{user:{}}).user.mobile;
+    if(mobile === me){ authLost('Password changed. Please sign in with the new password.'); return; }
+    accMsg('Password saved.', true);
+    ACC_USERS = r.users || ACC_USERS; accRender();
+  }catch(e){ if(!(e && e.authLost)){ m.className='auth-msg'; m.textContent = 'Could not reach the Google Sheet.'; } }
+}
+
+authStart();
 setTimeout(v18FirstRun,3500);
 </script>
 
@@ -6574,6 +6906,36 @@ setTimeout(v18FirstRun,3500);
 </div>
 
 <!-- ══════════════════════════════════════ SETTINGS ══ -->
+<!-- ═══════════════════════════════════ v26 ACCESS (admin only) ═══ -->
+<div class="page" id="page-access">
+  <div class="page-hdr"><h2>&#128274; Access</h2></div>
+  <div style="max-width:1100px;display:grid;gap:20px">
+    <div style="background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden">
+      <div style="background:var(--teal);color:#fff;padding:14px 18px;font-weight:600;font-size:.85rem;letter-spacing:.4px">Add a login</div>
+      <div style="padding:18px">
+        <div class="acc-form">
+          <div><label>Mobile number (login ID)</label><input id="acc_mobile" inputmode="numeric" maxlength="14"></div>
+          <div><label>Name</label><input id="acc_name"></div>
+          <div><label>Role</label><select id="acc_role"><option value="staff">Staff</option><option value="admin">Admin</option></select></div>
+          <div><label>First password (6+ characters)</label><input id="acc_pw" type="password" autocomplete="new-password"></div>
+          <div><button class="btn btn-primary" onclick="accAddUser()">Add login</button></div>
+        </div>
+        <div style="font-size:.76rem;color:var(--ink4);margin-top:10px">Staff can use every patient screen. Admins can also open Access, Backup and Settings. Give the first password to the person directly; they can change it with the Password button at the top.</div>
+        <div class="auth-msg" id="acc_msg"></div>
+      </div>
+    </div>
+    <div style="background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden">
+      <div style="background:var(--teal);color:#fff;padding:14px 18px;font-weight:600;font-size:.85rem;letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center">
+        <span>Who can sign in</span><button class="btn btn-sm btn-secondary" onclick="accLoad()">Refresh</button>
+      </div>
+      <div class="tbl-wrap"><table class="data-table" id="accTable" style="width:100%;border-collapse:collapse;font-size:.84rem">
+        <thead><tr style="background:#f0fafb;text-align:left"><th style="padding:9px 12px">Name</th><th style="padding:9px 12px">Login ID</th><th style="padding:9px 12px">Role</th><th style="padding:9px 12px">Status</th><th style="padding:9px 12px">Last sign-in</th><th style="padding:9px 12px">Actions</th></tr></thead>
+        <tbody id="accBody"><tr><td colspan="6" class="tbl-empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
 <div class="page" id="page-settings">
   <div class="page-hdr"><h2>&#9881; Settings</h2></div>
   <div id="set_v18Check" style="max-width:1100px;margin-bottom:20px"></div>
