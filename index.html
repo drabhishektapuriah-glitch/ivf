@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v26.2)</title>
+<title>Care & Cure IVF — Clinical Management (v26.3)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -321,6 +321,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
     <input id="auth_password" name="password" type="password" autocomplete="current-password" required>
     <button class="btn btn-primary" id="authBtn" type="submit">Sign in</button>
     <div class="auth-msg" id="authMsg"></div>
+    <button type="button" onclick="authDiag()" style="margin-top:10px;background:none;border:none;color:var(--teal2);font-size:.78rem;text-decoration:underline;cursor:pointer;padding:0">Check connection</button>
+    <div id="authDiag" style="display:none;margin-top:10px;font-size:.78rem;line-height:1.7;color:var(--ink2);background:#f5fafb;border-radius:8px;padding:10px 12px"></div>
   </form>
 </div>
 
@@ -6763,7 +6765,7 @@ async function authSubmit(ev){
     }
   }catch(e){
     if(e && e.kind === 'notjson') return fail('The Google Sheet link answered with a web page instead of data. Ask the admin to check that the script deployment is active and set to "Anyone". (' + e.message + ')');
-    return fail('Could not reach the Google Sheet. Check the internet connection and try again. (' + ((e && e.message) || e) + ')');
+    return fail('Could not reach the Google Sheet. Check the internet connection and try again. (' + ((e && e.message) || e) + ') Tap "Check connection" below.');
   }
   if(!r || !r.ok){
     return fail((r && /Unknown action/i.test(r.error||'')) ? 'The Google Sheet script has not been updated for sign-in yet. Ask the admin.'
@@ -6918,6 +6920,25 @@ async function submitResetPassword(){
     accMsg('Password saved.', true);
     ACC_USERS = r.users || ACC_USERS; accRender();
   }catch(e){ if(!(e && e.authLost)){ m.className='auth-msg'; m.textContent = 'Could not reach the Google Sheet.'; } }
+}
+
+// ── v26.3: connection check on the sign-in screen (shows which way to the sheet works) ──
+async function authDiag(){
+  const box = document.getElementById('authDiag'); if(!box) return;
+  const url = getScriptUrl();
+  const rows = [];
+  const show = () => { box.style.display = 'block'; box.innerHTML = rows.map(r => '<div>' + (r[1] === true ? '✅' : r[1] === false ? '❌' : '⏳') + ' ' + escapeHtml(r[0]) + (r[2] ? ' <span style="color:var(--ink4)">(' + escapeHtml(r[2]) + ')</span>' : '') + '</div>').join(''); };
+  const step = async (label, fn) => { const r = [label, null, '']; rows.push(r); show();
+    try{ const d = await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 20 s')), 20000))]); r[1] = true; r[2] = d || ''; }
+    catch(e){ r[1] = false; r[2] = String(e && e.message || e).slice(0, 80); }
+    show(); };
+  rows.push(['Page v26.3, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
+  await step('Internet (google.com)', async () => { await fetch('https://www.google.com/generate_204?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
+  await step('Google script address', async () => { await fetch(url + '?action=ping&cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
+  await step('Google answer address', async () => { await fetch('https://script.googleusercontent.com/?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
+  await step('Sheet answers (way 1)', async () => { const r = await fetchJson(url + '?action=ping&cc=' + Date.now(), { method:'GET' }); return r && r.version ? 'script ' + r.version : JSON.stringify(r).slice(0, 60); });
+  await step('Sheet answers (way 2)', async () => { const r = await jsonpCall(url + '?action=ping'); return r && r.version ? 'script ' + r.version : JSON.stringify(r).slice(0, 60); });
+  rows.push(['Please send a screenshot of this list', null, '']); show();
 }
 
 authStart();
