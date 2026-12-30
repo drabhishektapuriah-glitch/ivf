@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v26.3)</title>
+<title>Care & Cure IVF — Clinical Management (v26.4)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -1610,7 +1610,7 @@ function exportExcel(store){
 // default. The effective URL is read via getScriptUrl(), which checks
 // localStorage first — so the user can override it from the in-app
 // Settings tab without editing this file.
-const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxNvklJBVjw22JiwCqUKyS5EancvpeX74uJVaCHSTHxxVXwVBBTj9vKrfC0_LdbZKp4oQ/exec';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxi0mEAy3iACbsd37RHuLVG8ySRQTtbRXUgSWf9xuBEZAYs3Cc78lzvsTYwc3rSRyDH/exec';
 const SCRIPT_URL_LS_KEY = 'cc_script_url';
 const SHEET_ID = '1_bGX-L8CTqvtMHC2_nxZillvR3ktU4Yxmlp4lILG66M';
 
@@ -6932,7 +6932,7 @@ async function authDiag(){
     try{ const d = await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 20 s')), 20000))]); r[1] = true; r[2] = d || ''; }
     catch(e){ r[1] = false; r[2] = String(e && e.message || e).slice(0, 80); }
     show(); };
-  rows.push(['Page v26.3, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
+  rows.push(['Page v26.4, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
   await step('Internet (google.com)', async () => { await fetch('https://www.google.com/generate_204?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google script address', async () => { await fetch(url + '?action=ping&cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google answer address', async () => { await fetch('https://script.googleusercontent.com/?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
