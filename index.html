@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v26.1)</title>
+<title>Care & Cure IVF — Clinical Management (v26.2)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -5916,7 +5916,7 @@ async function v18PingScript(){
   try{
     const r=await (await fetch(url+'?action=ping')).json();
     if(r&&r.version&&r.auth){ el.innerHTML='<span style="color:var(--sage);font-weight:700">✔ Apps Script '+escapeHtml(r.version)+'</span> <span style="color:var(--ink4);font-size:.74rem">— sign-in required, adds missing columns automatically, case-insensitive tab names, save lock &amp; empty-wipe guard</span>'; }
-    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — it does not check sign-in. Paste <b>CareCure_AppsScript_v26.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version).';
+    else el.innerHTML='<span style="color:var(--rose);font-weight:700">✖ Older Apps Script deployed</span> — it does not check sign-in. Paste <b>CareCure_AppsScript_v26.2.gs</b> and redeploy (Deploy → Manage deployments → ✏ → New version).';
   }catch(e){ el.innerHTML='<span style="color:var(--ink4)">Apps Script version: could not reach script</span>'; }
 }
 function v18CopyHeaders(store){
@@ -6615,20 +6615,87 @@ function wipeLocalPatientData(){
   window._sheetLoaded = false;
 }
 
-// Every call to the sheet script goes through here (POST, text/plain, token in the body).
+// Every call to the sheet script goes through here.
+// v26.2: iPhone Safari loses the answer to a cross-site POST that Apps Script redirects
+// ("Load failed"). So reads and sign-in go as GET (?p=…), falling back to JSONP (a script
+// tag, which needs no cross-site permission). Saves go as POST and are confirmed by a
+// receipt; if the POST's answer is lost, the page asks for the receipt, and only if the
+// sheet never got the save does it send it again as a plain form post.
+const SAVE_ACTIONS = ['save', 'saveAll'];
+function netErr(msg, kind){ const e = new Error(msg); e.kind = kind; return e; }
+async function fetchJson(url, opt){
+  let res, text;
+  try{ res = await fetch(url, opt); text = await res.text(); }
+  catch(e){ throw netErr('network: ' + (e && e.message || e), 'network'); }
+  try{ return JSON.parse(text); }
+  catch(e){ throw netErr('not data (HTTP ' + (res && res.status) + ')', 'notjson'); }
+}
+function jsonpCall(url){
+  return new Promise((resolve, reject) => {
+    const cb = '__ccJ' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const s = document.createElement('script');
+    let done = false;
+    const end = () => { done = true; clearTimeout(t); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } s.remove(); };
+    const t = setTimeout(() => { if(!done){ end(); reject(netErr('network: no answer (timeout)', 'network')); } }, 60000);
+    window[cb] = (data) => { if(!done){ end(); resolve(data); } };
+    s.onerror = () => { if(!done){ end(); reject(netErr('network: script load failed', 'network')); } };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+async function readCall(url, body){
+  const q = url + '?p=' + encodeURIComponent(JSON.stringify(body));
+  if(window._ccUseJsonp) return await jsonpCall(q);
+  try{ return await fetchJson(q, { method:'GET' }); }
+  catch(e){
+    if(e.kind !== 'network') throw e;
+    const r = await jsonpCall(q);    // e.g. iPhone Safari
+    window._ccUseJsonp = true;       // it worked: use it straight away from now on
+    return r;
+  }
+}
+function formPost(url, body){
+  return new Promise((resolve) => {
+    const name = 'ccF' + Date.now().toString(36);
+    const ifr = document.createElement('iframe'); ifr.name = name; ifr.style.display = 'none';
+    const f = document.createElement('form'); f.method = 'POST'; f.action = url; f.target = name; f.style.display = 'none';
+    const inp = document.createElement('input'); inp.type = 'hidden'; inp.name = 'payload'; inp.value = JSON.stringify(body);
+    f.appendChild(inp);
+    let fin = false; const finish = () => { if(fin) return; fin = true; setTimeout(() => { f.remove(); ifr.remove(); }, 1000); resolve(); };
+    ifr.onload = finish; setTimeout(finish, 45000);
+    document.body.appendChild(ifr); document.body.appendChild(f); f.submit();
+  });
+}
+function deviceId(){
+  let d = '';
+  try{ d = localStorage.getItem('cc_dev') || ''; if(!d){ d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('cc_dev', d); } }catch(e){}
+  return d;
+}
+let _saveSeq = 0;
+async function saveCall(url, body){
+  body.saveId = deviceId() + '-' + Date.now().toString(36) + '-' + (++_saveSeq);
+  body.dev = deviceId(); body.seq = Date.now() * 1000 + (_saveSeq % 1000);
+  try{
+    return await fetchJson(url, { method:'POST', body: JSON.stringify(body), headers:{'Content-Type':'text/plain'} });
+  }catch(e){
+    if(e.kind !== 'network') throw e;
+  }
+  const check = async () => { const st = await readCall(url, { action:'saveStatus', saveId: body.saveId, token: body.token }); return st && st.receipt; };
+  const sleepMs = (ms) => new Promise(r => setTimeout(r, ms));
+  await sleepMs(1500);
+  let rc = await check();
+  if(rc) return rc;
+  await formPost(url, body);           // the sheet never got it: send as a plain form post
+  for(let i = 0; i < 4 && !rc; i++){ await sleepMs(1500 * (i + 1)); rc = await check(); }
+  if(rc) return rc;
+  throw netErr('network: save not confirmed', 'network');
+}
 async function apiPost(action, payload){
   const url = getScriptUrl();
   const a = authCurrent();
   const body = Object.assign({}, payload || {}, { action });
   if(a && action !== 'login') body.token = a.token;
-  let res, text;
-  try{
-    res = await fetch(url, { method:'POST', body: JSON.stringify(body), headers:{'Content-Type':'text/plain'} });
-    text = await res.text();
-  }catch(e){ const err = new Error('network: ' + (e && e.message || e)); err.kind = 'network'; throw err; }
-  let data;
-  try{ data = JSON.parse(text); }
-  catch(e){ const err = new Error('not data (HTTP ' + (res && res.status) + ')'); err.kind = 'notjson'; throw err; }
+  const data = SAVE_ACTIONS.includes(action) ? await saveCall(url, body) : await readCall(url, body);
   if(data && data.error === 'AUTH' && action !== 'login' && action !== 'logout'){
     authLost('Your sign-in has ended or your access was changed. Please sign in again.');
     const err = new Error('AUTH'); err.authLost = true; throw err;
@@ -6700,7 +6767,8 @@ async function authSubmit(ev){
   }
   if(!r || !r.ok){
     return fail((r && /Unknown action/i.test(r.error||'')) ? 'The Google Sheet script has not been updated for sign-in yet. Ask the admin.'
-      : (r && (r.error === 'AUTH' ? 'Please try again.' : r.error)) || 'Could not sign in.');
+      : (r && r.error === 'AUTH') ? 'The Google Sheet script needs its latest update (v26.2). Ask the admin.'
+      : (r && r.error) || 'Could not sign in.');
   }
   // A different person on this browser: don't show the previous person's cached copy.
   let prev = '';
