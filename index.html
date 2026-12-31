@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v26.4)</title>
+<title>Care & Cure IVF — Clinical Management (v27)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -276,6 +276,31 @@ tbody td{padding:9px 12px;vertical-align:middle}
 .acc-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
 .acc-form label{display:block;font-size:.7rem;font-weight:600;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase;margin-bottom:5px}
 .acc-form input,.acc-form select{width:100%;padding:8px 10px;border:1.5px solid #d5e3e8;border-radius:7px;font-family:var(--font);font-size:.85rem}
+/* v27 follow-ups + live sync */
+.fu-calbtn{border:none;background:none;cursor:pointer;font-size:.95rem;padding:0 2px;vertical-align:middle}
+.fu-hint{font-size:.72rem;color:var(--ink3);margin-top:4px;line-height:1.4}
+.fu-acts{white-space:nowrap}
+.fu-acts .btn{margin:1px 0}
+.fucal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.fucal-dow{font-size:.7rem;font-weight:700;color:var(--ink3);text-align:center;padding:4px 0;text-transform:uppercase}
+.fucal-cell{min-height:74px;border:1px solid #e2e8f0;border-radius:6px;padding:4px 5px;cursor:pointer;background:#fff;overflow:hidden}
+.fucal-cell:hover{border-color:var(--teal)}
+.fucal-blank{background:transparent;border:none;cursor:default}
+.fucal-sun{background:#fafafa}
+.fucal-today{border:2px solid var(--teal)}
+.fucal-sel{background:#e0f2f1}
+.fucal-late{background:#fdecea}
+.fucal-num{font-size:.78rem;font-weight:700;color:var(--ink2)}
+.fucal-cnt{display:inline-block;background:var(--teal);color:#fff;border-radius:9px;padding:0 6px;font-size:.68rem;margin-left:2px}
+.fucal-late .fucal-cnt{background:var(--rose)}
+.fucal-name{font-size:.68rem;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fucal-more{font-size:.66rem;color:var(--ink4)}
+.sync-pill{position:fixed;left:12px;bottom:12px;z-index:9000;padding:6px 12px;border-radius:16px;font-size:.74rem;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:80vw}
+.sync-ok{background:#e8f5e9;color:#2e7d32}
+.sync-wait{background:#fff8e1;color:#8d6e00}
+.sync-bad{background:#c62828;color:#fff}
+.sync-alert{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9500;background:#c62828;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:min(560px,92vw);font-size:.84rem;line-height:1.45}
+.sync-alert button{margin-top:8px;background:#fff;color:#c62828;border:none;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -289,6 +314,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
     <button class="nav-btn" onclick="showPage('cycles')">🔬 Cycle Log</button>
     <button class="nav-btn" onclick="showPage('tracker')">📋 Cycle Tracker</button>
     <button class="nav-btn" onclick="showPage('schedule')">📅 Daily</button>
+    <button class="nav-btn" onclick="fuCalOpen()">🗓 Follow-ups</button>
     <button class="nav-btn" onclick="showPage('payments')">💰 Payments</button>
     <button class="nav-btn" onclick="showPage('embryo')">🧊 Embryo Storage</button>
     <button class="nav-btn" onclick="showPage('obstetric')">🤰 Obstetric</button>
@@ -309,6 +335,9 @@ tbody td{padding:9px 12px;vertical-align:middle}
 </div>
 
 <div class="toast-container" id="toastContainer"></div>
+<div id="syncPill" class="sync-pill sync-ok" style="display:none" onclick="syncRetryNow()" title="Saving status. Tap to try saving again now."></div>
+<div id="syncAlert" class="sync-alert" style="display:none"><strong>⚠ Not saved</strong><div id="syncAlertTxt"></div><button onclick="syncRetryNow()">Try again now</button></div>
+<datalist id="fuReasonList"></datalist>
 
 <!-- v26: Sign-in. Nothing is loaded from the sheet until someone signs in. -->
 <div id="authOverlay" class="open">
@@ -408,12 +437,13 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div class="ds-body"><div class="tbl-wrap"><table id="dashStorageTable"><thead><tr><th>Patient</th><th>Embryos</th><th>Vial Location</th><th>Renewal Date</th><th>Days Left</th><th>Fee Due</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
-      <div class="ds-head" style="background:#bf360c">⏰ Overdue Patient & Cycle Visits <span class="ds-count" id="cnt_overdue"></span></div>
-      <div class="ds-body"><div class="tbl-wrap"><table id="dashOverdueVisitsTable"><thead><tr><th>Patient</th><th>Section</th><th>Next Visit Was</th><th>Days Overdue</th><th>Edit</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-head" style="background:#bf360c">⏰ Overdue Follow-ups <span class="ds-count" id="cnt_overdue"></span> <button class="btn btn-secondary btn-sm" style="float:right;margin-top:-3px" onclick="fuCalOpen()">🗓 Calendar</button></div>
+      <div class="dash-sub" id="dashOverdueSub">One follow-up date per patient. ✔ Came clears it, 📅 gives a new date, 📞 hides her for 3 days, ⛔ marks Loss to Follow-Up.</div>
+      <div class="ds-body"><div class="tbl-wrap"><table id="dashOverdueVisitsTable"><thead><tr><th>Patient</th><th>Reason · from</th><th>Follow-up Was</th><th>Days Overdue</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section">
       <div class="ds-head" style="background:var(--sage)">📅 Upcoming Visits (Next 7 Days) <span class="ds-count" id="cnt_upcoming"></span></div>
-      <div class="ds-body"><div class="tbl-wrap"><table id="dashUpcomingVisitsTable"><thead><tr><th>Patient</th><th>Section</th><th>Next Visit</th><th>Days Away</th><th>Edit</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="ds-body"><div class="tbl-wrap"><table id="dashUpcomingVisitsTable"><thead><tr><th>Patient</th><th>Reason · from</th><th>Follow-up</th><th>Days Away</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <div class="dash-section" style="grid-column:1/-1">
       <div class="ds-head" style="background:#6a1b9a">🔎 Hysteroscopy not yet recorded <span id="dashHystCount"></span></div>
@@ -869,7 +899,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sage);margin-bottom:10px">📅 Visit Tracking</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="field"><label>Last Visit Date</label><input id="pat_lastvisit" type="date"></div>
-        <div class="field"><label>Next Visit Date</label><input id="pat_nextvisit" type="date"></div>
+        <div class="field"><label>Next Visit Date <button type="button" class="fu-calbtn" onclick="fuPick('pat_nextvisit')" title="Pick a day from the follow-up calendar">📅</button></label><input id="pat_nextvisit" type="date"></div>
+        <div class="field"><label>Follow-up reason</label><input id="pat_fu_reason" list="fuReasonList" placeholder="e.g. β-hCG test"><div class="fu-hint" id="pat_fu_hint"></div></div>
       </div>
     </div>
     <!-- Important Notes Timeline -->
@@ -885,6 +916,49 @@ tbody td{padding:9px 12px;vertical-align:middle}
     </div>
   </div>
   <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalPatient')">Cancel</button><button class="btn btn-primary" onclick="savePatient()">Save Patient</button></div>
+</div></div>
+
+<!-- v27 Follow-up window (one patient) -->
+<div class="modal-overlay" id="modalFollowup">
+<div class="modal" style="max-width:720px">
+  <div class="modal-head"><h3>📅 Follow-up — <span id="fu_title"></span></h3><button class="modal-close" onclick="closeModal('modalFollowup')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="fu_patid">
+    <div style="background:#f0fafb;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:.86rem;line-height:1.6" id="fu_current"></div>
+    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-bottom:10px">
+      <div class="field"><label>New follow-up date <button type="button" class="fu-calbtn" onclick="fuCalOpen({pick:'fu_date',pid:document.getElementById('fu_patid').value})" title="Pick from the calendar">📅</button></label><input id="fu_date" type="date"></div>
+      <div class="field"><label>Reason</label><input id="fu_reason" list="fuReasonList" placeholder="e.g. Plan next FET"></div>
+    </div>
+    <div class="field" style="margin-bottom:12px"><label>Note (optional)</label><input id="fu_note" placeholder="e.g. husband will call back, report awaited"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+      <button class="btn btn-primary btn-sm" onclick="fuSaveNew()">Save new date</button>
+      <button class="btn btn-secondary btn-sm" id="fu_btnCame" onclick="fuCameFromModal()">✔ Came</button>
+      <button class="btn btn-secondary btn-sm" id="fu_btnNoAns" onclick="fuNoAnsFromModal()">📞 Called, no answer</button>
+      <button class="btn btn-secondary btn-sm" id="fu_btnStop" onclick="fuStopped(document.getElementById('fu_patid').value)">⛔ Stopped treatment</button>
+      <button class="btn btn-secondary btn-sm" id="fu_btnRemove" onclick="fuRemoveFromModal()" title="No follow-up needed (write why in Note)">Remove date</button>
+    </div>
+    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--teal);margin-bottom:6px">History</div>
+    <div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>When</th><th>What</th><th>Date</th><th>Reason / from / note</th><th>By</th></tr></thead><tbody id="fu_hist"></tbody></table></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="fuCalOpen({date:document.getElementById('fu_patid').value?(getNextVisitInfo(document.getElementById('fu_patid').value)||{}).date:''})">🗓 Calendar</button><button class="btn btn-secondary" onclick="closeModal('modalFollowup')">Close</button></div>
+</div></div>
+
+<!-- v27 Follow-up calendar -->
+<div class="modal-overlay" id="modalFuCal">
+<div class="modal" style="max-width:980px">
+  <div class="modal-head"><h3>🗓 Follow-up calendar</h3><button class="modal-close" onclick="closeModal('modalFuCal')">✕</button></div>
+  <div class="modal-body">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px">
+      <button class="btn btn-secondary btn-sm" onclick="fuCalMove(-1)">◀</button>
+      <strong id="fucal_month" style="min-width:150px;text-align:center"></strong>
+      <button class="btn btn-secondary btn-sm" onclick="fuCalMove(1)">▶</button>
+      <button class="btn btn-secondary btn-sm" onclick="fuCalToday()">Today</button>
+      <span id="fucal_overdue" style="margin-left:auto"></span>
+    </div>
+    <div id="fucal_mode" style="margin-bottom:8px"></div>
+    <div id="fucal_body"></div>
+    <div id="fucal_day"></div>
+  </div>
 </div></div>
 
 <!-- Loss to Follow-Up Modal -->
@@ -1031,7 +1105,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
           <div class="field"><label>Complications</label><select id="cy_complic"><option value="">—</option><option>PIH</option><option>GDM</option><option>APH</option><option>PPH</option><option>IUGR</option><option>Nil</option></select></div>
           <div class="field" style="grid-column:1/-1"><label>Notes</label><textarea id="cy_notes" rows="2"></textarea></div>
           <div class="field"><label>Last Visit Date</label><input id="cy_lastvisit" type="date"></div>
-          <div class="field"><label>Next Visit Date</label><input id="cy_nextvisit" type="date"></div>
+          <div class="field"><label>Next Visit Date <button type="button" class="fu-calbtn" onclick="fuPick('cy_nextvisit')" title="Pick a day from the follow-up calendar">📅</button></label><input id="cy_nextvisit" type="date"></div>
+        <div class="field"><label>Follow-up reason</label><input id="cy_fu_reason" list="fuReasonList" placeholder="e.g. β-hCG test"><div class="fu-hint" id="cy_fu_hint"></div></div>
         </div>
       </div>
       <div style="background:#fafafa;border-radius:8px;padding:14px">
@@ -1196,7 +1271,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div class="field"><label>Birth Weight (kg)</label><input id="ob_bwt" type="number" step="0.1"></div>
       <div class="field"><label>Complications</label><select id="ob_complic"><option value="">—</option><option>PIH</option><option>GDM</option><option>APH</option><option>PPH</option><option>IUGR</option><option>Nil</option></select></div>
       <div class="field"><label>Last Entry Date</label><input id="ob_lastentry" type="date"></div>
-      <div class="field"><label>Next Follow-up</label><input id="ob_followup" type="date"></div>
+      <div class="field"><label>Next Follow-up <button type="button" class="fu-calbtn" onclick="fuPick('ob_followup')" title="Pick a day from the follow-up calendar">📅</button></label><input id="ob_followup" type="date"></div>
+        <div class="field"><label>Follow-up reason</label><input id="ob_fu_reason" list="fuReasonList" placeholder="e.g. β-hCG test"><div class="fu-hint" id="ob_fu_hint"></div></div>
       <div class="field" style="grid-column:1/-1"><label>Remarks</label><textarea id="ob_remarks" rows="2"></textarea></div>
     </div>
     <input type="hidden" id="ob_editId">
@@ -1217,7 +1293,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
       <div class="field"><label>Visit Date <span style="color:var(--rose)">*</span></label><input id="ov_visitdate" type="date" oninput="ovCalcGA()"></div>
       <div class="field auto"><label>Gestational Age (Auto)</label><input id="ov_ga" readonly placeholder="Enter visit date first"></div>
-      <div class="field"><label>Next Visit Date</label><input id="ov_nextvisit" type="date"></div>
+      <div class="field"><label>Next Visit Date <button type="button" class="fu-calbtn" onclick="fuPick('ov_nextvisit')" title="Pick a day from the follow-up calendar">📅</button></label><input id="ov_nextvisit" type="date"></div>
+        <div class="field"><label>Follow-up reason</label><input id="ov_fu_reason" list="fuReasonList" placeholder="e.g. β-hCG test"><div class="fu-hint" id="ov_fu_hint"></div></div>
       <div class="field"><label>Blood Pressure (mmHg)</label><input id="ov_bp" placeholder="e.g. 120/80"></div>
       <div class="field"><label>Weight (kg)</label><input id="ov_weight" type="number" step="0.1" placeholder="e.g. 62.5"></div>
       <div class="field"><label>Fetal Heart Rate (bpm)</label><input id="ov_fhr" type="number" placeholder="e.g. 148"></div>
@@ -1754,9 +1831,11 @@ function hideLoading(){
 }
 
 // ── Load ALL data from Google Sheets on startup
-async function loadAllFromSheets(){
+async function loadAllFromSheets(opts){
+  opts = opts || {};
   const url = getScriptUrl();
   window._sheetLoaded = false;
+  try{ syncPill(); }catch(e){}
   // v26: no local-only mode — patient data opens only for a signed-in user.
   if(!authCurrent()){ authShow(''); return; }
   if(!isScriptUrlValid(url)){
@@ -1764,10 +1843,15 @@ async function loadAllFromSheets(){
     authSignOut('The Google Sheet address is not set on this device. Ask the admin.');
     return;
   }
-  showLoading('Loading patient data from Google Sheets…');
+  if(!opts.quiet) showLoading('Loading patient data from Google Sheets…');
   try {
     const data = await apiPost('getAll');
     if(data.error){ toast('Sheets error: '+(data.message||data.error),'error'); hideLoading(); return; }
+    // v27: this device's changes that never reached the sheet go back on top of the fresh rows
+    syncLoadDirty();
+    const _sheetKeys={};
+    SHEET_STORES.forEach(k=>{ _sheetKeys[k]={}; (Array.isArray(data[k])?data[k]:[]).forEach(r=>{ const kk=syncKey(r); if(kk) _sheetKeys[k][kk]=1; }); if(Array.isArray(data[k])&&data[k].length) data[k]=syncApplyDirty(k,data[k]); });
+    if(data.__revs) SYNC.revs=data.__revs;
     // Load localStorage as the baseline so a transient Sheets-empty response
     // doesn't wipe data the user has saved locally (e.g. when a particular
     // store's Sheets save was previously failing). Sheets data overrides
@@ -1804,55 +1888,32 @@ async function loadAllFromSheets(){
     normalizeAllDates();   // convert any non-ISO dates from Sheets to YYYY-MM-DD
     seedInjBrandsIfEmpty();
     window._sheetLoaded = true;   // v26: saves to the sheet are allowed only after a full load
+    // v27: what the sheet holds now (rows only on this device count as unsent)
+    syncBaseAll();
+    SHEET_STORES.forEach(k=>{ const b=SYNC.base[k]||{}; Object.keys(b).forEach(kk=>{ if(!_sheetKeys[k][kk]&&b[kk].c!=='\u0000dirty') delete b[kk]; }); });
+    SYNC.lastPoll=Date.now(); SYNC.lastFull=Date.now();
     saveLocal();           // mirror to localStorage so offline reload works
     if(window._woPending){ window._woPending=0; save('payments').then(ok=>{ if(ok) window._woSynced=true; }); }   // v25.1: send write-offs kept only on this device
     else window._woSynced = true;
+    if(Object.keys(SYNC.dirty).length){ toast('Sending '+syncPendingCount()+' change(s) saved earlier on this device…','info'); syncFlush(); }
     hideLoading();
     populateInjBrandSelect();
     renderAll();
-    toast('Data loaded from Google Sheets','success');
+    syncPill();
+    if(!opts.quiet) toast('Data loaded from Google Sheets','success');
     setTimeout(()=>{ try{ warnUnlinkedEpisodes(); }catch(e){} },3500);
   } catch(e){
     if(e && e.authLost) return;   // v26: sign-in ended — page already locked
     console.error('[CareCure] load failed', e);
-    toast((e && (e.kind==='network'||e.kind==='notjson') ? 'Could not connect to Google Sheets' : 'The page hit an error while loading')+' — showing this device\'s copy. Changes are not saved to the sheet until you reload. ('+escapeHtml(String(e && e.message || e))+')','error');
+    toast((e && (e.kind==='network'||e.kind==='notjson') ? 'Could not connect to Google Sheets' : 'The page hit an error while loading')+' — showing this device\'s copy. Your changes are kept on this device and sent when the sheet answers; trying again in 20 s. ('+escapeHtml(String(e && e.message || e))+')','error');
+    setTimeout(()=>{ if(authCurrent()&&!window._sheetLoaded) loadAllFromSheets({quiet:true}); },20000);
+    syncLoadDirty();
     loadLocal();
     seedInjBrandsIfEmpty();
     populateInjBrandSelect();
     renderAll();
     hideLoading();
     setTimeout(()=>{ try{ warnUnlinkedEpisodes(); }catch(e){} },1200);
-  }
-}
-
-// ── Save a single store back to Google Sheets
-async function save(store){
-  // v25.1: the Apps Script only knows its original tabs, so write-offs are stored as
-  // marked rows (amount 0, category "Write-off") inside the Payments tab.
-  if(store==='writeoffs') store='payments';
-  saveLocal();   // always write through to localStorage first
-  const url = getScriptUrl();
-  if(!isScriptUrlValid(url)) return false;
-  if(!authCurrent()){ authShow('Please sign in again.'); return false; }
-  // v26: never send a store to the sheet unless this session loaded the sheet in full —
-  // a half-empty browser must not save over the real data.
-  if(!window._sheetLoaded){
-    if(!window._notLoadedWarned){ window._notLoadedWarned=1; toast('Not saved to Google Sheets: the sheet did not load on this device. Reload the page; your change is kept on this device only.','error'); }
-    return false;
-  }
-  try {
-    // Sheets cells can hold scalars; arrays/objects need to be stringified or
-    // they collapse to "[object Object]". The matching deserialization runs in
-    // normalizeAllDates() after getAll.
-    const rows = store==='payments' ? (DB.payments||[]).concat((DB.writeoffs||[]).map(woToRow)) : DB[store];
-    const dataForSheets = serializeForSheets(rows);
-    const result = await apiPost('save', { store, data: dataForSheets });
-    if(result && result.error){ toast('Sheets save error ('+store+'): '+(result.message||result.error),'error'); return false; }
-    return true;
-  } catch(e){
-    if(e && e.authLost) return false;
-    toast('Save to Sheets failed — local copy kept','error');
-    return false;
   }
 }
 
@@ -1874,6 +1935,240 @@ function serializeForSheets(arr){
     return out;
   });
 }
+
+// ══════════════════════════════════════════════════════════════════
+// v27 — LIVE SYNC: several people signed in at once, quiet auto-refresh,
+// red alert whenever a change has not reached the Google Sheet.
+//  • A save sends only the rows that changed (by id). Sheet script v27 merges them
+//    into the tab under a lock and reads them back, so two people editing different
+//    patients never overwrite each other. (With the older v26 script the page falls
+//    back to sending the whole tab, as before.)
+//  • Changes not yet in the sheet are kept on this device (cc_sync_dirty), retried
+//    on their own, and shown in red until saved. Closing the page warns first.
+//  • Every 20 s while the page is on screen it asks the sheet which tabs changed
+//    (a tiny call) and pulls only those. Nothing redraws while a form is open or
+//    you are typing; it redraws as soon as you close the form.
+//  • Reloading while signed in opens at once from this device's copy, then brings
+//    in the latest from the sheet without blocking the screen.
+// ══════════════════════════════════════════════════════════════════
+const SHEET_STORES=['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands'];
+const SYNC={rowMode:null, liveMode:null, base:{}, dirty:{}, whole:{}, inflight:null, again:false, timer:null, tries:0,
+  lastErr:'', lastOk:0, revs:null, renderDue:false, pollBusy:false, lastPoll:0, lastFull:0, okShown:true};
+const SYNC_RETRY=[3,8,15,30,60];
+const SYNC_POLL_MS=20000, SYNC_FULL_MS=180000;
+function syncCanon(v){
+  if(v===null||v===undefined) return '';
+  if(Array.isArray(v)) return '['+v.map(syncCanon).join(',')+']';
+  if(typeof v==='object'){ const ks=Object.keys(v).sort(), o=[]; ks.forEach(k=>{ const c=syncCanon(v[k]); if(c!=='') o.push(k+':'+c); }); return '{'+o.join(',')+'}'; }
+  if(typeof v==='boolean') return v?'true':'false';
+  if(typeof v==='number') return isFinite(v)?String(Number(v.toPrecision(15))):'';
+  const s=String(v).trim();
+  if(/^(true|false)$/i.test(s)) return s.toLowerCase();
+  if(/^-?\d+(\.\d+)?$/.test(s)&&s.length<16){ const n=Number(s); if(isFinite(n)) return String(Number(n.toPrecision(15))); }
+  if(/^\[|^\{/.test(s)){ try{ return syncCanon(JSON.parse(s)); }catch(e){} }
+  return s;
+}
+function syncKey(r){ return (r&&r.id!==undefined&&r.id!==null&&String(r.id).trim()!=='')?'i:'+syncCanon(r.id):null; }
+// The rows exactly as they go to the sheet (write-offs ride inside Payments).
+function syncRowsFor(store){
+  const rows=store==='payments'?(DB.payments||[]).concat((DB.writeoffs||[]).map(woToRow)):(DB[store]||[]);
+  return serializeForSheets(rows);
+}
+function syncSetBase(store,sentRows){
+  const rows=sentRows||syncRowsFor(store), b={}, d=(!sentRows&&SYNC.dirty[store])||{put:{},del:{}};
+  let ok=true;
+  rows.forEach(r=>{ const k=syncKey(r); if(!k||b[k]){ ok=false; return; } b[k]={c:d.put[k]?'\u0000dirty':syncCanon(r),id:r.id}; });
+  Object.keys(d.del).forEach(k=>{ b[k]={c:'\u0000dirty',id:d.del[k]}; });
+  SYNC.base[store]=b; SYNC.whole[store]=!ok;
+}
+function syncBaseAll(){ SHEET_STORES.forEach(s=>syncSetBase(s)); }
+function syncLoadDirty(){ try{ SYNC.dirty=JSON.parse(localStorage.getItem('cc_sync_dirty')||'{}')||{}; }catch(e){ SYNC.dirty={}; } }
+function syncSaveDirty(){ try{ localStorage.setItem('cc_sync_dirty',JSON.stringify(SYNC.dirty)); }catch(e){} }
+function syncPendingCount(){ return Object.keys(SYNC.dirty).reduce((n,s)=>{ const d=SYNC.dirty[s]; return n+(d.whole?1:Object.keys(d.put).length+Object.keys(d.del).length); },0); }
+// Record what changed in a tab since the sheet last confirmed it.
+function syncMark(store){
+  if(!SYNC.base[store]) syncSetBase(store);
+  const base=SYNC.base[store], rows=syncRowsFor(store);
+  const d=SYNC.dirty[store]||(SYNC.dirty[store]={put:{},del:{}});
+  d.seq=(d.seq||0)+1;
+  if(SYNC.whole[store]||rows.some(r=>!syncKey(r))){ d.whole=1; syncSaveDirty(); return; }
+  const seen={};
+  rows.forEach(r=>{ const k=syncKey(r); seen[k]=1; const c=syncCanon(r); if(!base[k]||base[k].c!==c){ if(!(d.put[k]&&syncCanon(d.put[k])===c)) d.put[k]=r; delete d.del[k]; } });
+  Object.keys(base).forEach(k=>{ if(!seen[k]){ d.del[k]=base[k].id; delete d.put[k]; } });
+  if(!d.whole&&!Object.keys(d.put).length&&!Object.keys(d.del).length) delete SYNC.dirty[store];
+  syncSaveDirty();
+}
+// Apply this device's unsent changes on top of rows just read from the sheet.
+function syncApplyDirty(store,rows){
+  const d=SYNC.dirty[store]; if(!d||!Array.isArray(rows)) return rows;
+  if(d.whole) return rows;     // tab without ids: this device's copy is kept and sent whole
+  const idx={}; rows.forEach((r,i)=>{ const k=syncKey(r); if(k&&idx[k]===undefined) idx[k]=i; });
+  const out=rows.slice();
+  Object.keys(d.put).forEach(k=>{ const r=d.put[k]; if(idx[k]!==undefined) out[idx[k]]=Object.assign({},out[idx[k]],r); else out.push(r); });
+  const del=d.del; return out.filter(r=>{ const k=syncKey(r); return !(k&&del[k]!==undefined&&!d.put[k]); });
+}
+
+// ── Saving ──
+async function save(store){
+  if(store==='writeoffs') store='payments';
+  saveLocal();   // always write through to this device first
+  if(SHEET_STORES.indexOf(store)<0) return false;
+  syncMark(store);
+  if(!isScriptUrlValid(getScriptUrl())) return false;
+  if(!authCurrent()){ authShow('Please sign in again.'); return false; }
+  syncPill();
+  await syncFlush();
+  return !SYNC.dirty[store];
+}
+function syncFlush(){
+  if(SYNC.inflight){ SYNC.again=true; return SYNC.inflight; }
+  if(!window._sheetLoaded){ syncPill(); return Promise.resolve(false); }   // sent as soon as the sheet has loaded
+  clearTimeout(SYNC.timer); SYNC.timer=null;
+  SYNC.inflight=(async()=>{
+    let failed=false;
+    do{
+      SYNC.again=false;
+      for(const s of Object.keys(SYNC.dirty)){
+        try{ if(!(await syncPush(s))) failed=true; }
+        catch(e){ if(e&&e.authLost){ SYNC.inflight=null; return; } failed=true; SYNC.lastErr=(e&&e.kind==='network')?'No internet, or the Google Sheet did not answer':String(e&&e.message||e); }
+      }
+    }while(SYNC.again&&!failed);
+    SYNC.inflight=null;
+    if(failed){ syncRetryLater(); }
+    else { SYNC.tries=0; SYNC.lastErr=''; SYNC.lastOk=Date.now(); if(!SYNC.okShown){ SYNC.okShown=true; toast('All changes are saved to the Google Sheet','success'); } }
+    syncPill();
+  })();
+  return SYNC.inflight;
+}
+async function syncPush(s){
+  const d=SYNC.dirty[s]; if(!d) return true;
+  const sentPut=Object.assign({},d.put), sentDel=Object.assign({},d.del);
+  const keep=()=>{ // drop what was sent unless it changed again meanwhile
+    const cur=SYNC.dirty[s]; if(!cur) return;
+    Object.keys(sentPut).forEach(k=>{ if(cur.put[k]===sentPut[k]) delete cur.put[k]; });
+    Object.keys(sentDel).forEach(k=>{ if(cur.del[k]===sentDel[k]) delete cur.del[k]; });
+    if(!cur.whole&&!Object.keys(cur.put).length&&!Object.keys(cur.del).length) delete SYNC.dirty[s];
+    syncSaveDirty();
+  };
+  if(!d.whole && SYNC.rowMode!==false){
+    const put=Object.values(sentPut), del=Object.values(sentDel);
+    const res=await apiPost('saveRows',{store:s,put,del});
+    if(res && /Unknown action/i.test(String(res.error||''))){ SYNC.rowMode=false; }
+    else if(res && res.ok){
+      SYNC.rowMode=true;
+      const b=SYNC.base[s]||(SYNC.base[s]={});
+      Object.keys(sentPut).forEach(k=>{ b[k]={c:syncCanon(sentPut[k]),id:sentPut[k].id}; });
+      Object.keys(sentDel).forEach(k=>{ delete b[k]; });
+      syncTakeRev(s,res);
+      keep(); return true;
+    } else { SYNC.lastErr=syncErrText(res); return false; }
+  }
+  // Whole tab (older sheet script, or a tab whose rows have no ids)
+  const rows=syncRowsFor(s), seq=d.seq;
+  const res=await apiPost('save',{store:s,data:rows});
+  if(!res || res.error || res.skipped){ SYNC.lastErr=res&&res.skipped?'An older copy of this save arrived late and was skipped':syncErrText(res); return !!(res&&res.skipped); }
+  syncSetBase(s,rows);   // what the sheet now holds = what was sent
+  const cur=SYNC.dirty[s];
+  if(cur&&cur.seq===seq) delete SYNC.dirty[s]; else if(cur){ cur.put={}; cur.del={}; delete cur.whole; syncMark(s); SYNC.again=true; }
+  syncSaveDirty();
+  syncTakeRev(s,res);
+  return true;
+}
+// Adopt the tab's new change counter only if nobody else saved it since we last read it;
+// otherwise leave it, so the next refresh pulls the other device's rows.
+function syncTakeRev(s,res){
+  if(!res||!res.revs||!SYNC.revs) return;
+  if(res.prev!==undefined && SYNC.revs[s]===res.prev) SYNC.revs[s]=res.revs[s];
+}
+function syncErrText(res){
+  const e=String(res&&(res.error||res.message)||'The sheet gave no answer');
+  if(/busy|lock/i.test(e)) return 'The sheet is busy with another save';
+  if(/Refused/i.test(e)) return 'The sheet refused it: '+e.replace(/^.*Refused:?\s*/i,'');
+  return 'The sheet answered: '+e;
+}
+function syncRetryLater(){
+  SYNC.okShown=false;
+  const sec=SYNC_RETRY[Math.min(SYNC.tries,SYNC_RETRY.length-1)]; SYNC.tries++;
+  SYNC.retryAt=Date.now()+sec*1000;
+  clearTimeout(SYNC.timer); SYNC.timer=setTimeout(()=>{ SYNC.timer=null; syncFlush(); },sec*1000);
+}
+function syncRetryNow(){ SYNC.tries=0; clearTimeout(SYNC.timer); SYNC.timer=null; syncFlush(); }
+// Status pill (bottom left) + red alert when something is not saved.
+function syncPill(){
+  const el=document.getElementById('syncPill'), al=document.getElementById('syncAlert'); if(!el) return;
+  if(!authCurrent()){ el.style.display='none'; if(al) al.style.display='none'; return; }
+  el.style.display='';
+  const n=syncPendingCount();
+  const t=d=>{ const x=new Date(d); return x.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); };
+  let cls='ok', txt='● Live'+(SYNC.lastOk?' · saved '+t(SYNC.lastOk):'');
+  if(!window._sheetLoaded){ cls='wait'; txt=n?'Getting the latest from the sheet… '+n+' change(s) will be sent':'Getting the latest from the sheet…'; }
+  else if(SYNC.inflight){ cls='wait'; txt='Saving…'; }
+  else if(n){ cls='bad'; txt='⚠ Not saved: '+n+' change(s) waiting'; }
+  if(SYNC.rowMode===false&&cls==='ok') txt+=' · sheet script v26';
+  el.className='sync-pill sync-'+cls; el.textContent=txt;
+  if(al){
+    const show=!!(n&&window._sheetLoaded&&!SYNC.inflight&&SYNC.lastErr);
+    al.style.display=show?'':'none';
+    if(show){
+      const wait=SYNC.retryAt?Math.max(0,Math.round((SYNC.retryAt-Date.now())/1000)):0;
+      document.getElementById('syncAlertTxt').textContent=n+' change(s) are NOT saved to the Google Sheet yet. '+SYNC.lastErr+'. They are kept on this device'+(wait?' and will be tried again in '+wait+' s':'')+'.';
+    }
+  }
+}
+setInterval(()=>{ try{ syncPill(); }catch(e){} },5000);
+window.addEventListener('beforeunload',e=>{ if(syncPendingCount()){ e.preventDefault(); e.returnValue='Some changes are not saved to the Google Sheet yet.'; return e.returnValue; } });
+
+// ── Live refresh ──
+function syncBusyUI(){
+  if(document.querySelector('.modal-overlay.open')) return true;
+  const a=document.activeElement;
+  if(!a||!a.closest||!a.closest('.page.active')) return false;   // focus left behind in a closed form or the sign-in box
+  return !!(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.closest('.page-hdr')&&!/search|filter/i.test(a.id||''));
+}
+function syncRenderIfFree(){ if(!SYNC.renderDue) return; if(syncBusyUI()) return; SYNC.renderDue=false; try{ renderAll(); }catch(e){ console.error(e); } }
+// Put fresh rows from the sheet into DB, keeping this device's unsent changes.
+function syncTakeFresh(data){
+  const stores=SHEET_STORES.filter(s=>Array.isArray(data[s]));
+  if(!stores.length) return false;
+  const keepWo=DB.writeoffs;
+  stores.forEach(s=>{ DB[s]=syncApplyDirty(s,data[s]); });
+  if(stores.indexOf('payments')<0) DB.writeoffs=keepWo;
+  normalizeAllDates();
+  stores.forEach(s=>syncSetBase(s));
+  saveLocal();
+  SYNC.renderDue=true; syncRenderIfFree();
+  return true;
+}
+async function syncPoll(force){
+  if(SYNC.pollBusy||!window._sheetLoaded||!authCurrent()||document.hidden) return;
+  if(SYNC.inflight||syncPendingCount()) return;          // send ours first
+  SYNC.pollBusy=true;
+  try{
+    if(SYNC.liveMode!==false){
+      const r=await apiPost('revs');
+      if(r && /Unknown action/i.test(String(r.error||''))){ SYNC.liveMode=false; }
+      else if(r && r.ok && r.revs){
+        SYNC.liveMode=true;
+        const old=SYNC.revs||{}; const changed=SHEET_STORES.filter(s=>r.revs[s]&&r.revs[s]!==old[s]);
+        if(!SYNC.revs){ SYNC.revs=r.revs; }
+        else if(changed.length){
+          const data={};
+          for(const s of changed){ const g=await apiPost('getOne',{store:s}); if(g&&Array.isArray(g[s])) data[s]=g[s]; }
+          if(!SYNC.inflight&&!syncPendingCount()){ syncTakeFresh(data); SYNC.revs=Object.assign({},SYNC.revs,r.revs); }
+        }
+      }
+    }
+    if(SYNC.liveMode===false && (force||Date.now()-SYNC.lastFull>SYNC_FULL_MS)){
+      SYNC.lastFull=Date.now();
+      const data=await apiPost('getAll');
+      if(data&&!data.error&&!SYNC.inflight&&!syncPendingCount()) syncTakeFresh(data);
+    }
+  }catch(e){ /* quiet: the next poll tries again */ }
+  finally{ SYNC.pollBusy=false; SYNC.lastPoll=Date.now(); }
+}
+setInterval(()=>{ syncPoll(false); syncRenderIfFree(); },SYNC_POLL_MS);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-SYNC.lastPoll>5000) syncPoll(false); });
+document.addEventListener('focusout',()=>setTimeout(syncRenderIfFree,300));
 
 // ── Local fallback (used when Sheets is unreachable or unconfigured)
 function saveLocal(){
@@ -2084,6 +2379,7 @@ function normalizeAllDates(){
     if(b.active !== 'No') b.active = 'Yes';
     b.ppu = (b.ppu === '' || b.ppu === null || b.ppu === undefined) ? 0 : (+b.ppu || 0);
   });
+  try{ fuMigrateAll(); }catch(e){ console.error('fuMigrateAll',e); }   // v27: one follow-up date per patient
 }
 
 // ── TIME HELPER
@@ -2280,45 +2576,291 @@ function cyclePregnancyEnded(c){
   const ep=DB.obstetric.find(o=>samePat(o.patid,c.patid)&&o.cycleId===c.id);
   return !!(ep && isEpisodeClosed(ep));
 }
-// Returns the single active upcoming/overdue visit reminder for a patient.
-// v16 RULES (as specified by the clinic):
-//   1. Hierarchy:  Obstetric follow-up  >  Cycle next-visit  >  Patient Register.
-//      If the obstetric section has a follow-up date, cycle dates are NOT used;
-//      if a cycle has a date, the Patient-Register date is NOT used.
-//   2. Obstetric reminders come ONLY from open pregnancies. Once a pregnancy has
-//      ended (delivery / miscarriage / IUFD / chemical) its follow-up date, and
-//      the next-visit of the positive cycle that led to it, are ignored.
-//   3. Within a section, the FARTHEST follow-up date wins (the newest plan
-//      supersedes older dates); ties go to the most recent entry.
-// Read-time only — stored data is never modified.
+// ══════════════════════════════════════════════════════════════════
+// v27 — ONE FOLLOW-UP DATE PER PATIENT
+// Each patient carries one follow-up date and reason on her Patients row:
+//   fu_date, fu_reason, fu_src (where it was entered), fu_srctype / fu_srcid
+//   (the record it came from), fu_by, fu_on, fu_hide (hidden from Overdue until),
+//   fu_log (history, JSON), fu_mig ('1' once set up).
+// Entering a next-visit date in the Patient Register, a cycle, an obstetric record or
+// an ANC visit REPLACES the patient's follow-up; the old date goes into the history and
+// stops driving reminders. The dates kept on each record are never changed.
+// ══════════════════════════════════════════════════════════════════
+const FU_HIDE_DAYS=3;     // "Called, no answer" hides the patient from Overdue this long
+const FU_LOG_MAX=60;
+const FU_REASONS=['β-hCG test','Review after negative β-hCG','Plan next FET','Plan next cycle','Start stimulation','Follicular scan','ET prep scan','Pregnancy scan','ANC visit','Post-delivery review','Hysteroscopy','Report review','Counselling','Payment','Other'];
+const FU_ACTION_LABEL={set:'Date set',replaced:'Replaced',came:'Came',noanswer:'Called, no answer',stopped:'Stopped treatment',removed:'Removed',reason:'Reason changed',start:'Carried over',old:'Older date (not used)'};
+function fuWho(){ const a=authCurrent(); return a&&a.user?String(a.user.name||a.user.mobile||''):''; }
+function fuNow(){ const d=new Date(); return todayStr()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fuLog(p){
+  if(typeof p.fu_log==='string'){ try{ p.fu_log=p.fu_log.trim()?JSON.parse(p.fu_log):[]; }catch(e){ p.fu_log=[]; } }
+  if(!Array.isArray(p.fu_log)) p.fu_log=[];
+  return p.fu_log;
+}
+function fuAdd(p,entry){
+  const L=fuLog(p);
+  L.push(Object.assign({on:fuNow(),by:fuWho()},entry));
+  if(L.length>FU_LOG_MAX) p.fu_log=L.slice(-FU_LOG_MAX);
+}
+function fuHidden(p){ const h=toISODate(p&&p.fu_hide); return !!(h && h>todayStr()); }
+function fuLabel(p){ return [p.fu_reason,p.fu_src].filter(Boolean).join(' · ')||'Follow-up'; }
+// Set a new follow-up date. The previous one (if any) goes into the history.
+function fuSet(p,o){
+  const nd=toISODate(o.date)||''; if(!nd) return false;
+  const od=toISODate(p.fu_date)||'';
+  if(od) fuAdd(p,{a:'replaced',d:od,r:p.fu_reason||'',s:p.fu_src||''});
+  p.fu_date=nd; p.fu_reason=String(o.reason||'').trim(); p.fu_src=o.src||''; p.fu_srctype=o.srcType||'fu'; p.fu_srcid=o.srcId!=null?String(o.srcId):'';
+  p.fu_by=fuWho(); p.fu_on=fuNow(); p.fu_hide=''; p.fu_mig='1';
+  fuAdd(p,{a:'set',d:nd,r:p.fu_reason,s:p.fu_src,n:o.note||''});
+  return true;
+}
+// End the current follow-up (came / stopped / removed). History keeps it.
+function fuClear(p,action,note){
+  fuAdd(p,{a:action,d:toISODate(p.fu_date)||'',r:p.fu_reason||'',s:p.fu_src||'',n:note||''});
+  p.fu_date=''; p.fu_reason=''; p.fu_src=''; p.fu_srctype=''; p.fu_srcid=''; p.fu_hide=''; p.fu_mig='1';
+  p.fu_by=fuWho(); p.fu_on=fuNow();
+}
+// The patient's single active follow-up (same shape the dashboard always used).
 function getNextVisitInfo(patid){
-  const pid=String(patid);
-  const iso=d=>toISODate(d)||'';
-  const pick=(list)=>{
-    if(!list.length) return null;
-    list.sort((a,b)=>{
-      const da=iso(a.date), db=iso(b.date);
-      if(da!==db) return db.localeCompare(da);                 // farthest date first
-      return iso(b.entry).localeCompare(iso(a.entry));          // tie → latest entry
-    });
-    return list[0];
-  };
-  // 1) Obstetric — open pregnancies only
-  const obsC=openEpisodesFor(pid).filter(o=>o.followup).map(o=>({
-    section:'Obstetric Follow-up', date:o.followup, entry:o.lastentry, srcType:'obs', srcId:o.id, patid:pid}));
-  const obsBest=pick(obsC); if(obsBest) return obsBest;
-  // 2) Cycles — skip cycles whose pregnancy has ended
-  const cycC=[];
+  const p=getPatient(patid); if(!p) return null;
+  const d=toISODate(p.fu_date); if(!d) return null;
+  return {section:fuLabel(p), date:d, entry:String(p.fu_on||'').slice(0,10), srcType:p.fu_srctype||'fu', srcId:p.fu_srcid||String(p.id), patid:String(p.id), reason:p.fu_reason||'', src:p.fu_src||'', by:p.fu_by||'', hidden:fuHidden(p)};
+}
+
+// ── One-time set-up from the dates already in the records ──────────────────────
+// Latest-entered date wins (tie → farthest date). Dates that belong to a pregnancy that
+// has already ended are left out, unless they were entered after it ended.
+function fuLegacyCandidates(p){
+  const pid=String(p.id), iso=d=>toISODate(d)||'', out=[];
+  if(p.nextvisit) out.push({date:iso(p.nextvisit),entry:iso(p.lastvisit),src:'Patient Register',srcType:'patient',srcId:pid});
+  const eps=DB.obstetric.filter(o=>samePat(o.patid,pid));
+  const anyOpen=eps.some(isEpisodeOpen);
+  const endOf=o=>toISODate(o.delivdate)||episodeEndDate(o).date||iso(o.lastentry);
   DB.cycles.forEach(c=>{
-    // v15: cancelled cycles still count (follow-up to plan the next attempt).
-    if(samePat(c.patid,pid) && c.nextvisit && !cyclePregnancyEnded(c))
-      cycC.push({section:`Cycle ${c.cycno} Att ${c.attempt}`+(c.cancelled==='Y'?' (cancelled cycle)':''), date:c.nextvisit, entry:c.lastvisit||c.stimdate||'', srcType:'cycle', srcId:c.id, patid:pid});
+    if(!samePat(c.patid,pid)||!c.nextvisit) return;
+    const ev=[c.lastvisit,c.etdate,c.opudate,c.stimdate,c.etprepdate,c.betadate].map(iso).filter(Boolean).sort();
+    const entry=iso(c.lastvisit)||ev.pop()||'';
+    if(cyclePregnancyEnded(c)){
+      const ep=eps.find(o=>o.cycleId===c.id); const end=ep?endOf(ep):'';
+      if(!entry || !end || entry<=end) return;        // set before the pregnancy ended → stale
+    }
+    out.push({date:iso(c.nextvisit),entry,src:'Cycle '+(c.cycno||'?')+'/'+(c.attempt||'?'),srcType:'cycle',srcId:c.id});
   });
-  const cycBest=pick(cycC); if(cycBest) return cycBest;
-  // 3) Patient Register
-  const p=getPatient(pid);
-  if(p&&p.nextvisit) return {section:'Patient Register', date:p.nextvisit, entry:p.lastvisit||'', srcType:'patient', srcId:p.id, patid:pid};
-  return null;
+  eps.forEach(o=>{ if(isEpisodeOpen(o)&&o.followup) out.push({date:iso(o.followup),entry:iso(o.lastentry),src:'Obstetric record',srcType:'obs',srcId:o.id}); });
+  if(anyOpen) (DB.obsVisits||[]).forEach(v=>{ if(samePat(v.patid,pid)&&v.nextvisit) out.push({date:iso(v.nextvisit),entry:iso(v.visitdate),src:'ANC visit '+fmtDate(v.visitdate),srcType:'obsvisit',srcId:v.id}); });
+  return out.filter(x=>x.date).sort((a,b)=>b.entry.localeCompare(a.entry)||b.date.localeCompare(a.date));
+}
+function fuReasonGuess(c){
+  if(!c) return '';
+  if(c.cancelled==='Y') return 'Plan next cycle';
+  if(c.betaresult==='Positive') return 'Pregnancy scan';
+  if(c.betaresult==='Negative') return c.type==='FET'?'Review after negative β-hCG':'Plan next FET';
+  if(c.etdate) return 'β-hCG test';
+  if(c.etprepdate) return 'ET prep scan';
+  if(c.stimdate&&!c.opudate) return 'Follicular scan';
+  return '';
+}
+function fuMigrate(p){
+  fuLog(p);
+  if(String(p.fu_mig||'')==='1') return false;
+  const c=fuLegacyCandidates(p);
+  p.fu_mig='1';
+  if(!c.length) return true;
+  const best=c[0];
+  let reason='';
+  if(best.srcType==='cycle') reason=fuReasonGuess(DB.cycles.find(x=>x.id===best.srcId));
+  else if(best.srcType==='obs'||best.srcType==='obsvisit') reason='ANC visit';
+  p.fu_date=best.date; p.fu_reason=reason; p.fu_src=best.src; p.fu_srctype=best.srcType; p.fu_srcid=String(best.srcId);
+  p.fu_by=''; p.fu_on=best.entry||''; p.fu_hide='';
+  p.fu_log=[{a:'start',d:best.date,r:reason,s:best.src,on:best.entry||'',by:'',n:'Carried over from the existing records'}]
+    .concat(c.slice(1,12).map(x=>({a:'old',d:x.date,s:x.src,on:x.entry||'',by:''})));
+  return true;
+}
+function fuMigrateAll(){ let n=0; (DB.patients||[]).forEach(p=>{ if(fuMigrate(p)) n++; }); return n; }
+
+// ── From a form: a new date here replaces the patient's follow-up ───────────────
+// o = {date, oldDate, reason, defReason, src, srcType, srcId}. Returns true if the patient changed.
+function fuFromForm(pid,o){
+  const p=getPatient(pid); if(!p) return false;
+  fuLog(p);
+  const nd=toISODate(o.date)||'', od=toISODate(o.oldDate)||'';
+  const reason=String(o.reason||'').trim();
+  const fromHere=!!(p.fu_srcid && String(p.fu_srcid)===String(o.srcId));
+  if(nd && nd!==od) return fuSet(p,{date:nd,reason:reason||o.defReason||'',src:o.src,srcType:o.srcType,srcId:o.srcId});
+  if(nd && nd===od){
+    if(reason && fromHere && toISODate(p.fu_date)===nd && reason!==String(p.fu_reason||'')){
+      fuAdd(p,{a:'reason',d:nd,r:reason,s:o.src,n:'was '+(p.fu_reason||'—')}); p.fu_reason=reason; p.fu_mig='1'; return true;
+    }
+    return false;
+  }
+  if(!nd && od && fromHere && toISODate(p.fu_date)===od){ fuClear(p,'removed','Date removed in '+o.src); return true; }
+  return false;
+}
+function fuFormReason(id){ const el=document.getElementById(id); return el?String(el.value||'').trim():''; }
+
+// Hint under the next-visit boxes: what the patient's follow-up is right now.
+const FU_FORMS={modalPatient:{pid:()=>(document.getElementById('pat_editId').value||'').trim(),hint:'pat_fu_hint',reason:'pat_fu_reason'},
+  modalCycle:{pid:()=>document.getElementById('cy_patid').value.trim(),hint:'cy_fu_hint',reason:'cy_fu_reason'},
+  modalObs:{pid:()=>document.getElementById('ob_patid').value.trim(),hint:'ob_fu_hint',reason:'ob_fu_reason'},
+  modalObsVisit:{pid:()=>document.getElementById('ov_patid').value.trim(),hint:'ov_fu_hint',reason:'ov_fu_reason'}};
+function fuHint(modalId){
+  const f=FU_FORMS[modalId]; if(!f) return;
+  const el=document.getElementById(f.hint); if(!el) return;
+  const p=getPatient(f.pid());
+  const nv=p?getNextVisitInfo(p.id):null;
+  el.innerHTML=nv?('Follow-up now: <strong>'+fmtDate(nv.date)+'</strong> · '+escapeHtml(nv.section)+'. A new date here replaces it. <a href="#" onclick="fuOpen(\''+jsq(p.id)+'\');return false">History</a>')
+    :(p?'No follow-up date set. A date here becomes her follow-up.':'');
+  const r=document.getElementById(f.reason);
+  if(r && nv && !r.value && ((modalId==='modalCycle'&&nv.srcType==='cycle'&&String(nv.srcId)===document.getElementById('cy_editId').value)||(modalId==='modalPatient'&&nv.srcType==='patient')||(modalId==='modalObs'&&nv.srcType==='obs'&&String(nv.srcId)===document.getElementById('ob_editId').value)||(modalId==='modalObsVisit'&&nv.srcType==='obsvisit'&&String(nv.srcId)===document.getElementById('ov_editId').value))) r.value=nv.reason||'';
+}
+function fuHintSoon(modalId){ setTimeout(()=>{ try{ fuHint(modalId); }catch(e){} },60); }
+
+// ── Overdue list actions ───────────────────────────────────────────────
+function fuActBtns(pid){
+  const q=jsq(pid);
+  return '<span class="fu-acts"><button class="btn btn-secondary btn-sm" title="She came: clear this reminder" onclick="fuCame(\''+q+'\')">✔ Came</button> '
+    +'<button class="btn btn-secondary btn-sm" title="Give a new follow-up date" onclick="fuOpen(\''+q+'\',\'new\')">📅 New date</button> '
+    +'<button class="btn btn-secondary btn-sm" title="Called, no answer: hide for '+FU_HIDE_DAYS+' days" onclick="fuNoAnswer(\''+q+'\')">📞 No answer</button> '
+    +'<button class="btn btn-secondary btn-sm" title="Stopped treatment (Loss to Follow-Up)" onclick="fuStopped(\''+q+'\')">⛔ Stopped</button></span>';
+}
+function fuAfterChange(){ save('patients'); renderAll(); if(document.getElementById('modalFuCal').classList.contains('open')) fuCalRender(); }
+function fuCame(pid){
+  const p=getPatient(pid); if(!p) return;
+  const t=todayStr();
+  fuClear(p,'came','Visit on '+fmtDate(t));
+  if(!toISODate(p.lastvisit)||toISODate(p.lastvisit)<t) p.lastvisit=t;
+  fuAfterChange();
+  toast('Marked as came. Give the next date if there is one.','success');
+  fuOpen(pid,'new');
+}
+function fuNoAnswer(pid){
+  const p=getPatient(pid); if(!p) return;
+  const until=addDays(todayStr(),FU_HIDE_DAYS);
+  fuAdd(p,{a:'noanswer',d:toISODate(p.fu_date)||'',r:p.fu_reason||'',s:p.fu_src||'',n:'Hidden until '+fmtDate(until)});
+  p.fu_hide=until; p.fu_mig='1';
+  if(!Array.isArray(p.notes_log)) p.notes_log=[];
+  p.notes_log.push({date:todayStr(),text:'📞 Called: no answer (follow-up '+(p.fu_date?fmtDate(p.fu_date):'—')+')',src:'Dashboard call'});
+  fuAfterChange();
+  toast('Logged. Hidden from Overdue until '+fmtDate(until),'success');
+}
+function fuStopped(pid){ closeModal('modalFollowup'); openLTFU(pid); }
+
+// ── Follow-up window (one patient) ──────────────────────────────────────
+function fuOpen(pid,mode){
+  const p=getPatient(pid); if(!p){ toast('Patient not found','error'); return; }
+  fuLog(p);
+  document.getElementById('fu_patid').value=p.id;
+  document.getElementById('fu_title').textContent=(p.name||'')+' ('+p.id+')';
+  const nv=getNextVisitInfo(p.id);
+  const t=todayStr();
+  let cur='<span class="text-muted">No follow-up date set.</span>';
+  if(nv){
+    const d=diffDays(t,nv.date);
+    cur='<strong>'+fmtDate(nv.date)+'</strong> · '+escapeHtml(nv.reason||'(no reason)')+(nv.src?' <span class="text-muted">from '+escapeHtml(nv.src)+'</span>':'')
+      +'<br><span class="'+(d<0?'text-red':d<=7?'text-amber':'text-muted')+' fw600">'+(d<0?(-d)+' days overdue':d===0?'Today':'In '+d+' days')+'</span>'
+      +(p.fu_by?' <span class="text-muted">· set by '+escapeHtml(p.fu_by)+(p.fu_on?' on '+escapeHtml(fmtDate(String(p.fu_on).slice(0,10))+String(p.fu_on).slice(10)):'')+'</span>':'')
+      +(fuHidden(p)?'<br><span class="text-muted">Hidden from Overdue until '+fmtDate(p.fu_hide)+' (no answer)</span>':'');
+  }
+  document.getElementById('fu_current').innerHTML=cur;
+  document.getElementById('fu_date').value='';
+  document.getElementById('fu_reason').value='';
+  document.getElementById('fu_note').value='';
+  document.getElementById('fu_btnCame').style.display=nv?'':'none';
+  document.getElementById('fu_btnNoAns').style.display=nv?'':'none';
+  document.getElementById('fu_btnRemove').style.display=nv?'':'none';
+  document.getElementById('fu_btnStop').style.display=p.ltfu?'none':'';
+  const L=fuLog(p).slice().reverse();
+  document.getElementById('fu_hist').innerHTML=L.length?L.map(e=>'<tr><td style="white-space:nowrap">'+escapeHtml(e.on?fmtDate(String(e.on).slice(0,10))+String(e.on).slice(10):'—')+'</td><td>'+escapeHtml(FU_ACTION_LABEL[e.a]||e.a||'')+'</td><td style="white-space:nowrap">'+(e.d?fmtDate(e.d):'—')+'</td><td>'+escapeHtml([e.r,e.s?'('+e.s+')':'',e.n].filter(Boolean).join(' '))+'</td><td>'+escapeHtml(e.by||'')+'</td></tr>').join(''):'<tr><td colspan="5" class="tbl-empty">No history yet</td></tr>';
+  document.getElementById('modalFollowup').classList.add('open');
+  if(mode==='new') setTimeout(()=>{ const el=document.getElementById('fu_date'); if(el) el.focus(); },80);
+}
+function fuSaveNew(){
+  const pid=document.getElementById('fu_patid').value; const p=getPatient(pid); if(!p) return;
+  const d=document.getElementById('fu_date').value;
+  if(!toISODate(d)){ toast('Pick the new follow-up date','error'); return; }
+  const reason=document.getElementById('fu_reason').value.trim();
+  if(!reason){ toast('Add the reason for this follow-up','error'); document.getElementById('fu_reason').focus(); return; }
+  fuSet(p,{date:d,reason,src:'Follow-up window',srcType:'fu',srcId:p.id,note:document.getElementById('fu_note').value.trim()});
+  fuAfterChange(); fuOpen(pid);
+  toast('Follow-up set for '+fmtDate(d),'success');
+}
+function fuCameFromModal(){ const pid=document.getElementById('fu_patid').value; fuCame(pid); }
+function fuNoAnsFromModal(){ const pid=document.getElementById('fu_patid').value; fuNoAnswer(pid); fuOpen(pid); }
+function fuRemoveFromModal(){
+  const pid=document.getElementById('fu_patid').value; const p=getPatient(pid); if(!p) return;
+  const note=document.getElementById('fu_note').value.trim();
+  if(!note){ toast('Write why no follow-up is needed (in Note)','error'); document.getElementById('fu_note').focus(); return; }
+  fuClear(p,'removed',note); fuAfterChange(); fuOpen(pid); toast('Follow-up removed','success');
+}
+
+// ── Follow-up calendar (month and day) ──────────────────────────────────
+// Opened from the dashboard, the Follow-ups button, any patient or any cycle.
+// In "pick" mode (📅 next to a next-visit box) a click on a day fills that box.
+const FU_CAL={month:'',day:'',pick:'',pid:''};
+function fuCalOpen(opts){
+  opts=opts||{};
+  const t=todayStr();
+  FU_CAL.pick=opts.pick||''; FU_CAL.pid=opts.pid||'';
+  const start=opts.date||(FU_CAL.pick&&toISODate((document.getElementById(FU_CAL.pick)||{}).value))||t;
+  FU_CAL.month=start.slice(0,7); FU_CAL.day=opts.day||(FU_CAL.pick?'':start);
+  document.getElementById('modalFuCal').classList.add('open');
+  fuCalRender();
+}
+function fuPick(inputId){
+  const m=inputId.split('_')[0], map={pat:'modalPatient',cy:'modalCycle',ob:'modalObs',ov:'modalObsVisit'};
+  const f=FU_FORMS[map[m]]; fuCalOpen({pick:inputId,pid:f?f.pid():''});
+}
+function fuCalMove(n){ const d=new Date(FU_CAL.month+'-01T00:00:00'); d.setMonth(d.getMonth()+n); FU_CAL.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); fuCalRender(); }
+function fuCalToday(){ FU_CAL.month=todayStr().slice(0,7); FU_CAL.day=FU_CAL.pick?'':todayStr(); fuCalRender(); }
+function fuCalItems(){
+  const out=[];
+  (DB.patients||[]).forEach(p=>{ if(p.ltfu) return; const nv=getNextVisitInfo(p.id); if(nv) out.push(Object.assign(nv,{name:p.name||''})); });
+  return out;
+}
+function fuCalDayClick(d){
+  if(FU_CAL.pick){
+    const el=document.getElementById(FU_CAL.pick);
+    if(el){ el.value=d; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }
+    closeModal('modalFuCal'); toast('Date picked: '+fmtDate(d)+'. Add the reason and save.','info');
+    const r=document.getElementById(FU_CAL.pick.split('_')[0]+'_fu_reason'); if(r&&!r.value) setTimeout(()=>r.focus(),60);
+    return;
+  }
+  FU_CAL.day=d; fuCalRender();
+}
+function fuCalRender(){
+  const t=todayStr(), items=fuCalItems(), byDay={};
+  items.forEach(i=>{ (byDay[i.date]=byDay[i.date]||[]).push(i); });
+  const overdue=items.filter(i=>i.date<t);
+  const [y,m]=FU_CAL.month.split('-').map(Number);
+  document.getElementById('fucal_month').textContent=new Date(y,m-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  document.getElementById('fucal_mode').innerHTML=FU_CAL.pick?'<span class="chip" style="background:#e3f2fd;color:#0d47a1">Pick a day for '+escapeHtml(getPatientName(FU_CAL.pid)||'this patient')+' — the number on each day is how many are already due then</span>':'';
+  document.getElementById('fucal_overdue').innerHTML=overdue.length?'<button class="btn btn-secondary btn-sm" onclick="FU_CAL.day=\'overdue\';fuCalRender()" style="color:var(--rose)">⚠ Overdue: '+overdue.length+(overdue.filter(i=>i.hidden).length?' ('+overdue.filter(i=>i.hidden).length+' hidden, no answer)':'')+'</button>':'<span class="text-muted">Nothing overdue 👍</span>';
+  const first=new Date(y,m-1,1), days=new Date(y,m,0).getDate();
+  const lead=(first.getDay()+6)%7;   // Monday first
+  let h='<div class="fucal-grid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<div class="fucal-dow">'+d+'</div>').join('');
+  for(let i=0;i<lead;i++) h+='<div class="fucal-cell fucal-blank"></div>';
+  for(let d=1;d<=days;d++){
+    const iso=FU_CAL.month+'-'+String(d).padStart(2,'0');
+    const L=byDay[iso]||[];
+    const cls=['fucal-cell'];
+    if(iso===t) cls.push('fucal-today');
+    if(iso===FU_CAL.day) cls.push('fucal-sel');
+    if(L.length&&iso<t) cls.push('fucal-late');
+    if(new Date(iso+'T00:00:00').getDay()===0) cls.push('fucal-sun');
+    h+='<div class="'+cls.join(' ')+'" onclick="fuCalDayClick(\''+iso+'\')"><div class="fucal-num">'+d+(L.length?' <span class="fucal-cnt">'+L.length+'</span>':'')+'</div>'
+      +L.slice(0,3).map(i=>'<div class="fucal-name" title="'+escapeHtml(i.name+' · '+i.section)+'">'+escapeHtml(i.name)+'</div>').join('')
+      +(L.length>3?'<div class="fucal-more">+'+(L.length-3)+' more</div>':'')+'</div>';
+  }
+  h+='</div>';
+  document.getElementById('fucal_body').innerHTML=h;
+  // Day list
+  const dl=document.getElementById('fucal_day');
+  if(!FU_CAL.day||FU_CAL.pick){ dl.innerHTML=''; return; }
+  const list=FU_CAL.day==='overdue'?overdue.slice().sort((a,b)=>a.date.localeCompare(b.date)):(byDay[FU_CAL.day]||[]);
+  const head=FU_CAL.day==='overdue'?'Overdue follow-ups':'Due on '+fmtDate(FU_CAL.day);
+  dl.innerHTML='<h4 style="margin:14px 0 8px;color:var(--teal)">'+head+' ('+list.length+')</h4>'+(list.length?'<div class="tbl-wrap"><table><thead><tr><th>Patient</th><th>Date</th><th>Reason · from</th><th>Actions</th></tr></thead><tbody>'
+    +list.map(i=>'<tr class="'+(i.date<t?'alert-row':'')+'"><td>'+patCell(i.patid)+(i.hidden?'<br><span class="text-muted">hidden until '+fmtDate(getPatient(i.patid).fu_hide)+'</span>':'')+'</td><td style="white-space:nowrap">'+fmtDate(i.date)+(i.date<t?'<br><span class="text-red fw600" style="font-size:.72rem">'+diffDays(i.date,t)+' d overdue</span>':'')+'</td><td>'+escapeHtml(i.section)+(i.by?'<br><span class="text-muted" style="font-size:.72rem">set by '+escapeHtml(i.by)+'</span>':'')+'</td><td>'+fuActBtns(i.patid)+' <button class="btn btn-secondary btn-sm" onclick="fuOpen(\''+jsq(i.patid)+'\')">History</button></td></tr>').join('')
+    +'</tbody></table></div>':'<div class="text-muted">No follow-ups on this day.</div>');
 }
 
 // Suggest the next patient ID for the current year. ID scheme = <serial><YY>
@@ -2479,8 +3021,9 @@ function openModal(id, title, skipClear){
   // Repopulate dynamic dropdowns just before showing — picks up any newly added inj brand
   if(id==='modalCycle'){ populateInjBrandSelect(); refreshEmbList(); cyOocyteCheck(); }
   m.classList.add('open');
+  if(FU_FORMS[id]){ const dl=document.getElementById('fuReasonList'); if(dl&&!dl.children.length) dl.innerHTML=FU_REASONS.map(r=>'<option value="'+escapeHtml(r)+'">').join(''); fuHintSoon(id); }
 }
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); setTimeout(()=>{ try{ syncRenderIfFree(); }catch(e){} },50); }
 document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
 
 // ── TOAST
@@ -2496,6 +3039,7 @@ function cyAutoFill(){
   const p=getPatient(id);
   document.getElementById('cy_name').value=p?p.name:'';
   cyLoadRemarks(false);
+  fuHint('modalCycle');
   // Show hint if this patient already has cycles and we're creating a new entry (not editing)
   const hint=document.getElementById('cy_newEntryHint');
   if(hint){
@@ -2968,6 +3512,8 @@ function savePatient(){
     rec.ltfu_date=prev.ltfu_date||'';
     rec.ltfu_log=Array.isArray(prev.ltfu_log)?prev.ltfu_log:[];
   }
+  const _fuOld = selfIdx>=0 ? (DB.patients[selfIdx].nextvisit||'') : '';
+  if(selfIdx<0) rec.fu_mig='1';   // v27: a new patient starts with no carried-over dates
   if(editId && String(id)!==String(editId)){
     // ID was renamed during edit — replace the original record in place (no orphan).
     if(selfIdx>=0) DB.patients[selfIdx]=rec; else DB.patients.push(rec);
@@ -2979,6 +3525,7 @@ function savePatient(){
     DB.patients.sort((a,b)=>{ const ay=Number(String(a.id).slice(-2)),by=Number(String(b.id).slice(-2)); if(ay!==by) return ay-by; return Number(String(a.id).slice(0,-2))-Number(String(b.id).slice(0,-2)); });
     toast('Patient saved','success');
   }
+  fuFromForm(id,{date:rec.nextvisit,oldDate:_fuOld,reason:fuFormReason('pat_fu_reason'),defReason:'Follow-up visit',src:'Patient Register',srcType:'patient',srcId:id});
   save('patients'); closeModal('modalPatient'); renderAll();
 }
 
@@ -3037,6 +3584,7 @@ function saveCycle(){
   if(idx>=0){ DB.cycles[idx]=rec; toast('Cycle updated','success'); }
   else{ DB.cycles.push(rec); toast('Cycle saved — new entry added','success'); }
   save('cycles');
+  if(fuFromForm(patid,{date:rec.nextvisit,oldDate:_prior?_prior.nextvisit:'',reason:fuFormReason('cy_fu_reason'),defReason:fuReasonGuess(rec)||'Cycle follow-up',src:'Cycle '+(rec.cycno||'?')+'/'+(rec.attempt||'?'),srcType:'cycle',srcId:rec.id})) save('patients');   // v27
   cySaveRemarks(patid);          // v16: dated remarks shared with Patient Register
   // v22: gentle data-quality reminders (never block the save)
   if(rec.protocol==='OD' && !rec.donorid && (!rec.od_source||rec.od_source==='Our donor register')) toast('⚠ Donor-egg cycle saved without a Donor ID — its results cannot be linked to that donor','info');
@@ -3229,7 +3777,9 @@ function saveObs(){
     clinical_preg:document.getElementById('ob_clinical_preg').value,
     sacs:document.getElementById('ob_sacs').value,
   };
-  { const _pri=DB.obstetric.find(o=>o.id===rec.id); if(_pri) Object.keys(_pri).forEach(k=>{ if(!(k in rec)) rec[k]=_pri[k]; }); }   // never drop a field this form does not show
+  const _obPri=DB.obstetric.find(o=>o.id===rec.id);
+  { const _pri=_obPri; if(_pri) Object.keys(_pri).forEach(k=>{ if(!(k in rec)) rec[k]=_pri[k]; }); }   // never drop a field this form does not show
+  if(fuFromForm(patid,{date:rec.followup,oldDate:_obPri?_obPri.followup:'',reason:fuFormReason('ob_fu_reason'),defReason:isEpisodeClosed(rec)?'Post-delivery review':'ANC visit',src:'Obstetric record',srcType:'obs',srcId:rec.id})) save('patients');   // v27
   const idx=DB.obstetric.findIndex(o=>o.id===rec.id);
   if(idx>=0){ DB.obstetric[idx]=rec; toast('Obstetric entry updated','success'); }
   else{ DB.obstetric.push(rec); toast('Entry saved','success'); }
@@ -3308,7 +3858,9 @@ function confirmLTFU(){
   p.ltfu=true; p.ltfu_reason=reason; p.ltfu_date=date; p.ltfu_cat=cat;
   if(!Array.isArray(p.ltfu_log)) p.ltfu_log=[];
   p.ltfu_log.push({action:'marked', date, reason, cat});
+  if(toISODate(p.fu_date)) fuClear(p,'stopped','Loss to Follow-Up: '+reason); else fuAdd(p,{a:'stopped',n:'Loss to Follow-Up: '+reason});   // v27
   save('patients');
+  if(document.getElementById('modalFuCal').classList.contains('open')) fuCalRender();
   closeModal('modalLTFU');
   renderAll();
   toast('Marked as Loss to Follow-Up','success');
@@ -3802,10 +4354,12 @@ function renderDashboard(){
   // resolver so the priority hierarchy lives in exactly one place.
   const overdueRows=[];
   const upcomingRows=[];
+  let fuHiddenN=0;
   DB.patients.forEach(p=>{
     if(p.ltfu) return;   // Loss to Follow-Up — excluded from visit reminders
     const chosen=getNextVisitInfo(p.id);
     if(!chosen) return;
+    if(chosen.hidden && diffDays(today,chosen.date)<0){ fuHiddenN++; return; }   // v27: called, no answer
     chosen.name=p.name;
     // v14: use diffDays (normalized-date aware) instead of raw string compare
     const dTo=diffDays(today,chosen.date);
@@ -3814,19 +4368,24 @@ function renderDashboard(){
   });
   // Build edit-button HTML — opens the appropriate modal pre-filled
   const editBtn=(r)=>{
-    if(r.srcType==='obs') return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editObs('${r.srcId}')" title="Edit Obstetric Follow-up">✏️</button>`;
-    if(r.srcType==='cycle') return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editCycle('${r.srcId}')" title="Edit Cycle Next-Visit">✏️</button>`;
-    return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editPatient('${r.srcId}')" title="Edit Patient Next-Visit">✏️</button>`;
+    const q=jsq(r.srcId);
+    if(r.srcType==='obs'&&DB.obstetric.some(o=>String(o.id)===String(r.srcId))) return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editObs('${q}')" title="Open the obstetric record">✏️</button>`;
+    if(r.srcType==='cycle'&&DB.cycles.some(c=>String(c.id)===String(r.srcId))) return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editCycle('${q}')" title="Open the cycle">✏️</button>`;
+    if(r.srcType==='obsvisit'&&(DB.obsVisits||[]).some(v=>String(v.id)===String(r.srcId))) return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editObsVisit('${q}')" title="Open the ANC visit">✏️</button>`;
+    if(r.srcType==='patient') return `<button class="btn btn-secondary btn-sm btn-icon" onclick="editPatient('${q}')" title="Open the patient">✏️</button>`;
+    return '';
   };
+  const fuWhy=(r)=>escapeHtml(r.reason||'(no reason)')+(r.src?'<br><span class="text-muted" style="font-size:.72rem">from '+escapeHtml(r.src)+(r.by?' · '+escapeHtml(r.by):'')+'</span>':'');
   overdueRows.sort((a,b)=>b.days-a.days);
   const ovbody=document.querySelector('#dashOverdueVisitsTable tbody');
   if(!overdueRows.length) ovbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No overdue visits</td></tr>`;
-  else ovbody.innerHTML=overdueRows.map(r=>`<tr class="alert-row"><td>${patCell(r.patid)}</td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="text-red fw600">${r.days} days overdue</td><td>${editBtn(r)}</td></tr>`).join('');
+  else ovbody.innerHTML=overdueRows.map(r=>`<tr class="alert-row"><td>${patCell(r.patid)}</td><td>${fuWhy(r)}</td><td>${fmtDate(r.date)}</td><td class="text-red fw600">${r.days} days overdue</td><td>${fuActBtns(r.patid)} <button class="btn btn-secondary btn-sm btn-icon" title="Follow-up history" onclick="fuOpen('${jsq(r.patid)}')">🕘</button> ${editBtn(r)}</td></tr>`).join('');
+  { const sub=document.getElementById('dashOverdueSub'); if(sub) sub.innerHTML='One follow-up date per patient. ✔ Came clears it, 📅 gives a new date, 📞 hides her for '+FU_HIDE_DAYS+' days, ⛔ marks Loss to Follow-Up.'+(fuHiddenN?' <strong>'+fuHiddenN+' hidden after a no-answer call.</strong>':''); }
 
   upcomingRows.sort((a,b)=>a.days-b.days);
   const upbody=document.querySelector('#dashUpcomingVisitsTable tbody');
   if(!upcomingRows.length) upbody.innerHTML=`<tr><td colspan="5" class="tbl-empty">No visits in the next 7 days</td></tr>`;
-  else upbody.innerHTML=upcomingRows.map(r=>`<tr class="alert-green"><td>${patCell(r.patid)}</td><td>${r.section}</td><td>${fmtDate(r.date)}</td><td class="${r.days===0?'text-red fw600':'text-amber fw600'}">${r.days===0?'TODAY':r.days+' days'}</td><td>${editBtn(r)}</td></tr>`).join('');
+  else upbody.innerHTML=upcomingRows.map(r=>`<tr class="alert-green"><td>${patCell(r.patid)}</td><td>${fuWhy(r)}</td><td>${fmtDate(r.date)}</td><td class="${r.days===0?'text-red fw600':'text-amber fw600'}">${r.days===0?'TODAY':r.days+' days'}</td><td><button class="btn btn-secondary btn-sm" onclick="fuOpen('${jsq(r.patid)}')">📅 Change</button> ${editBtn(r)}</td></tr>`).join('');
 
   // ── v24: Pregnancy-overdue, Delivered-with-embryos and Lost lists (see renderDashAttention)
   try{ renderDashAttention(today); }catch(e){ console.error('renderDashAttention',e); }
@@ -3880,7 +4439,6 @@ function renderPatients(){
     // active (latest) reminder; otherwise show it muted with a tooltip naming
     // the section that holds the live reminder.
     const nvInfo=getNextVisitInfo(p.id);
-    const suppressPatNv=!!(nvInfo && nvInfo.srcType!=='patient');
     let rowcls='';
     let nvCell='—', lvCell=p.lastvisit?fmtDate(p.lastvisit):'—';
     if(p.ltfu){
@@ -3888,15 +4446,14 @@ function renderPatients(){
       nvCell=`<span class="chip" style="background:var(--rose4);color:var(--rose)" title="LTFU since ${fmtDate(p.ltfu_date)||'?'}${p.ltfu_reason?' — '+escapeHtml(p.ltfu_reason):''}">LTFU</span>`;
       rowcls='ltfu-row';
     }
-    else if(p.nextvisit){
-      const daysTo=diffDays(today,p.nextvisit);
-      if(suppressPatNv){
-        nvCell=`<span style="color:var(--ink4)" title="Active reminder: ${nvInfo.section} — ${fmtDate(nvInfo.date)}">${fmtDate(p.nextvisit)}</span>`;
-      }
-      else if(daysTo<0){ rowcls='alert-row'; nvCell=`<span class="text-red fw600">⚠ ${fmtDate(p.nextvisit)}<br><span style="font-size:.7rem">Overdue ${Math.abs(daysTo)}d</span></span>`; }
-      else if(daysTo<=7){ rowcls='alert-amber'; nvCell=`<span class="text-amber fw600">📅 ${fmtDate(p.nextvisit)}<br><span style="font-size:.7rem">In ${daysTo}d</span></span>`; }
-      else { nvCell=fmtDate(p.nextvisit); }
+    else if(nvInfo){
+      // v27: the patient's one follow-up date (wherever it was entered)
+      const daysTo=diffDays(today,nvInfo.date), tip=escapeHtml(nvInfo.section), q=jsq(p.id);
+      if(daysTo<0){ rowcls='alert-row'; nvCell=`<a href="#" onclick="fuOpen('${q}');return false" class="text-red fw600" title="${tip}">⚠ ${fmtDate(nvInfo.date)}<br><span style="font-size:.7rem">Overdue ${Math.abs(daysTo)}d</span></a>`; }
+      else if(daysTo<=7){ rowcls='alert-amber'; nvCell=`<a href="#" onclick="fuOpen('${q}');return false" class="text-amber fw600" title="${tip}">📅 ${fmtDate(nvInfo.date)}<br><span style="font-size:.7rem">In ${daysTo}d</span></a>`; }
+      else { nvCell=`<a href="#" onclick="fuOpen('${q}');return false" title="${tip}">${fmtDate(nvInfo.date)}</a>`; }
     }
+    else { nvCell=`<a href="#" onclick="fuOpen('${jsq(p.id)}');return false" class="text-muted" title="No follow-up date. Click to set one.">—</a>`; }
     return `<tr class="${rowcls}">
       <td class="fw600 text-teal">${p.id}</td>
       <td><strong>${p.name}</strong>${p.ltfu?` <span class="badge badge-cancelled" title="LTFU since ${fmtDate(p.ltfu_date)||'?'}${p.ltfu_reason?' — '+escapeHtml(p.ltfu_reason):''}">LTFU</span>`:''}${p.notes?`<br><span class="text-muted">${p.notes}</span>`:''}
@@ -3939,14 +4496,14 @@ function renderCycles(){
     // holds the patient's active (latest) reminder; older cycle dates and rows
     // superseded by obstetric/register reminders show muted.
     const cycNvInfo=getNextVisitInfo(c.patid);
-    const cycIsActive=!!(cycNvInfo && cycNvInfo.srcType==='cycle' && String(cycNvInfo.srcId)===String(c.id));
+    const cycIsActive=!!(cycNvInfo && cycNvInfo.srcType==='cycle' && String(cycNvInfo.srcId)===String(c.id) && toISODate(c.nextvisit)===cycNvInfo.date);
     // v15 FIX: show the next-visit even on cancelled cycles — previously the
     // cell stayed '—' for cancelled rows while the edit modal showed the date.
     if(c.nextvisit){
       const daysTo=diffDays(today,c.nextvisit);
       if(!cycIsActive){
         // Show date plainly — another section/cycle holds the active reminder
-        nvCell=`<span style="color:var(--ink4)"${cycNvInfo?` title="Active reminder: ${cycNvInfo.section} — ${fmtDate(cycNvInfo.date)}"`:''}>${fmtDate(c.nextvisit)}</span>`;
+        nvCell=`<span style="color:var(--ink4)" title="${cycNvInfo?'Replaced. Follow-up now: '+escapeHtml(cycNvInfo.section)+' — '+fmtDate(cycNvInfo.date):'Not the follow-up any more'}">${fmtDate(c.nextvisit)}</span>`;
       }
       else if(daysTo<0){ if(!rowcls) rowcls='alert-row'; nvCell=`<span class="text-red fw600">⚠ ${fmtDate(c.nextvisit)}<br><span style="font-size:.7rem">Overdue ${Math.abs(daysTo)}d</span></span>`; }
       else if(daysTo<=7){ if(!rowcls) rowcls='alert-amber'; nvCell=`<span class="text-amber fw600">📅 ${fmtDate(c.nextvisit)}<br><span style="font-size:.7rem">In ${daysTo}d</span></span>`; }
@@ -4216,6 +4773,7 @@ function saveObsVisit(){
     notes:document.getElementById('ov_notes').value,
   };
   const idx=DB.obsVisits.findIndex(v=>v.id===rec.id);
+  if(fuFromForm(patid,{date:rec.nextvisit,oldDate:idx>=0?DB.obsVisits[idx].nextvisit:'',reason:fuFormReason('ov_fu_reason'),defReason:'ANC visit',src:'ANC visit '+fmtDate(vdate),srcType:'obsvisit',srcId:rec.id})) save('patients');   // v27
   if(idx>=0){ DB.obsVisits[idx]=rec; toast('Visit updated','success'); }
   else{ DB.obsVisits.push(rec); toast('Visit saved','success'); }
   // Also update the parent obstetric record's lastentry and followup
@@ -6291,7 +6849,7 @@ function buildSummaryHTML(id){
     item('Last Visit', sVal(fmtDate(latestVisit)))+
     item('Next Visit', (()=>{  // v14: resolver, not raw p.nextvisit (could be stale)
       const nv=getNextVisitInfo(pid);
-      return sVal(nv ? fmtDate(nv.date)+(nv.srcType!=='patient'?' — '+nv.section:'') : '');
+      return sVal(nv ? fmtDate(nv.date)+' — '+nv.section : '')+' <a href="#" onclick="fuOpen(\''+jsq(pid)+'\');return false" style="font-size:.75rem">history / change</a>';
     })())+
     item('Semen Freezing', sVal(p.semen_freezing))+
     `</div>`;
@@ -6608,6 +7166,8 @@ function authIsAdmin(){ const a = authCurrent(); return !!(a && a.user && a.user
 // and not yet sent to the sheet are kept until the next successful load sends them.
 function wipeLocalPatientData(){
   const keepWo = !window._woSynced;
+  try{ localStorage.removeItem('cc_sync_dirty'); }catch(e){}
+  SYNC.dirty={}; SYNC.base={}; SYNC.revs=null;
   STORES.forEach(k => {
     if(k === 'writeoffs' && keepWo) return;
     try{ localStorage.removeItem('cc_'+k); }catch(e){}
@@ -6623,7 +7183,7 @@ function wipeLocalPatientData(){
 // tag, which needs no cross-site permission). Saves go as POST and are confirmed by a
 // receipt; if the POST's answer is lost, the page asks for the receipt, and only if the
 // sheet never got the save does it send it again as a plain form post.
-const SAVE_ACTIONS = ['save', 'saveAll'];
+const SAVE_ACTIONS = ['save', 'saveAll', 'saveRows'];
 function netErr(msg, kind){ const e = new Error(msg); e.kind = kind; return e; }
 async function fetchJson(url, opt){
   let res, text;
@@ -6738,6 +7298,7 @@ function authLost(msg){
 
 async function authSignOut(msg){
   const a = authCurrent();
+  if(typeof msg!=='string' && syncPendingCount() && !confirm(syncPendingCount()+' change(s) are not saved to the Google Sheet yet. Signing out now loses them. Sign out anyway?')) return;
   if(a){ try{ await apiPost('logout'); }catch(e){} }
   authLost(typeof msg === 'string' ? msg : 'You have signed out.');
 }
@@ -6799,7 +7360,16 @@ function authStart(){
   }
   document.getElementById('authOverlay').classList.remove('open');
   authApplyUser();
-  loadAllFromSheets();
+  // v27: open straight away from this device's copy, then bring in the latest quietly.
+  let quick=false;
+  try{
+    const cached=JSON.parse(localStorage.getItem('cc_patients')||'[]');
+    if(Array.isArray(cached)&&cached.length&&localStorage.getItem('cc_last_user')===a.user.mobile){
+      loadLocal(); syncLoadDirty(); seedInjBrandsIfEmpty(); fuMigrateAll(); syncBaseAll();
+      populateInjBrandSelect(); renderAll(); quick=true;
+    }
+  }catch(e){ quick=false; }
+  loadAllFromSheets({quiet:quick});
 }
 
 // End the sign-in on this browser when it expires, even if the page stays open.
@@ -6932,7 +7502,7 @@ async function authDiag(){
     try{ const d = await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 20 s')), 20000))]); r[1] = true; r[2] = d || ''; }
     catch(e){ r[1] = false; r[2] = String(e && e.message || e).slice(0, 80); }
     show(); };
-  rows.push(['Page v26.4, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
+  rows.push(['Page v27, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
   await step('Internet (google.com)', async () => { await fetch('https://www.google.com/generate_204?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google script address', async () => { await fetch(url + '?action=ping&cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google answer address', async () => { await fetch('https://script.googleusercontent.com/?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
