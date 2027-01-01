@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v27)</title>
+<title>Care & Cure IVF — Clinical Management (v28)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -301,6 +301,16 @@ tbody td{padding:9px 12px;vertical-align:middle}
 .sync-bad{background:#c62828;color:#fff}
 .sync-alert{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9500;background:#c62828;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:min(560px,92vw);font-size:.84rem;line-height:1.45}
 .sync-alert button{margin-top:8px;background:#fff;color:#c62828;border:none;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer}
+/* v28 Staff = clinical only, money view-only */
+body.cc-staff [onclick*="openModal('modalPayment'"],body.cc-staff [onclick*="editPayment("],body.cc-staff [onclick*="delPayment("],
+body.cc-staff [onclick*="openCloseDue("],body.cc-staff [onclick*="undoWriteoff("],body.cc-staff [onclick*="openModal('modalExpense'"],
+body.cc-staff [onclick*="editBill("],body.cc-staff [onclick*="delBill("],body.cc-staff [onclick*="editExpense("],body.cc-staff [onclick*="delExpense("],
+body.cc-staff [onclick*="cyUseCostEst("]{display:none!important}
+body.cc-staff .cc-money-lock{background:#f3f4f6!important;color:#6b7280!important;cursor:not-allowed}
+.cc-money-note{display:none;font-size:.66rem;font-weight:600;color:#b45309;margin-left:4px}
+body.cc-staff .cc-money-note{display:inline}
+.cc-staff-banner{display:none;margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#fff7e6;color:#7a4100;font-size:.8rem;border:1px solid #f3d19e}
+body.cc-staff .cc-staff-banner{display:block}
 </style>
 </head>
 <body>
@@ -336,6 +346,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
 
 <div class="toast-container" id="toastContainer"></div>
 <div id="syncPill" class="sync-pill sync-ok" style="display:none" onclick="syncRetryNow()" title="Saving status. Tap to try saving again now."></div>
+<div id="staffDenied" class="sync-alert" style="display:none"><strong>⚠ Not saved</strong><div id="staffDeniedTxt"></div><button onclick="document.getElementById('staffDenied').style.display='none'">OK</button></div>
 <div id="syncAlert" class="sync-alert" style="display:none"><strong>⚠ Not saved</strong><div id="syncAlertTxt"></div><button onclick="syncRetryNow()">Try again now</button></div>
 <datalist id="fuReasonList"></datalist>
 
@@ -573,7 +584,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
   <div class="page-hdr">
     <h2>Payments</h2>
     <div class="page-hdr-actions">
-      <button class="btn btn-primary" onclick="openModal('modalPayment','New Payment')">+ New Payment</button>
+      <button class="btn btn-primary" onclick="openModal('modalPayment','New Payment')">+ New Payment</button><span class="cc-staff-banner" style="margin:0">🔒 View only. Payments, dues and write-offs are changed by an admin.</span>
       <button class="btn btn-secondary btn-sm" onclick="exportCSV('payments')">⬇ CSV</button>
       <button class="btn btn-secondary btn-sm" onclick="exportExcel('payments')">⬇ Excel</button>
       <button class="btn btn-secondary btn-sm" onclick="exportGoogleSheets('payments')">📤 Google Sheets</button>
@@ -875,7 +886,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#bf360c;margin-bottom:10px">📝 Plan &amp; Charges Discussed at Registration <span style="text-transform:none;font-weight:500;color:var(--ink4)">(shown as a reminder when a cycle is started)</span></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
         <div class="field"><label>Planned Protocol</label><select id="pat_plan_protocol"><option value="">—</option><option>SELF</option><option>OD</option><option>SD</option><option>ED</option></select></div>
-        <div class="field"><label>Quoted Package (₹)</label><input id="pat_plan_package" type="number" placeholder="e.g. 150000"></div>
+        <div class="field"><label>Quoted Package (₹) <span class="cc-money-note">🔒 admin</span></label><input id="pat_plan_package" type="number" placeholder="e.g. 150000"></div>
         <div class="field"><label>Discussed On</label><input id="pat_plan_date" type="date"></div>
         <div class="field" style="grid-column:1/-1"><label>What was discussed / included &amp; excluded</label><input id="pat_plan_notes" placeholder="e.g. Includes OPU+ICSI+1 FET; excludes injections, PGT, freezing beyond 6 mo"></div>
       </div>
@@ -1005,7 +1016,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <div class="field cy-stimf"><label>Total Dose IU</label><input id="cy_totaldose" type="number"></div>
         <div class="field cy-stimf"><label>2nd Inj Brand <span style="font-weight:500;color:var(--ink4)">(if combined, e.g. HMG)</span></label><select id="cy_injbrand2"><option value="">—</option></select></div>
         <div class="field cy-stimf"><label>2nd Brand Total IU</label><input id="cy_totaldose2" type="number"></div>
-        <div class="field cy-stimf"><label>Actual Drug Cost ₹ <span style="font-weight:500;color:var(--ink4)" title="Optional. If blank, cost = total IU × price/unit from Inj Brands">(optional)</span></label><input id="cy_drug_cost" type="number" placeholder="blank = auto from price/unit"></div>
+        <div class="field cy-stimf"><label>Actual Drug Cost ₹ <span style="font-weight:500;color:var(--ink4)" title="Optional. If blank, cost = total IU × price/unit from Inj Brands">(optional)</span> <span class="cc-money-note">🔒 admin</span></label><input id="cy_drug_cost" type="number" placeholder="blank = auto from price/unit"></div>
         <div id="cy_costEst" class="cy-stimf" style="grid-column:1/-1;font-size:.78rem;color:#4a5560;line-height:1.6"></div>
       </div>
     </div>
@@ -1112,7 +1123,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div style="background:#fafafa;border-radius:8px;padding:14px">
         <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:10px">Payment & Status</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div class="field"><label>Package (₹)</label><input id="cy_package" type="number" placeholder="e.g. 150000"></div>
+          <div class="field"><label>Package (₹) <span class="cc-money-note">🔒 admin</span></label><input id="cy_package" type="number" placeholder="e.g. 150000"></div>
           <div class="field"><label>Cancelled? Y/N</label><select id="cy_cancelled"><option value="N">N — Active</option><option value="Y">Y — Cancelled</option></select></div>
           <div class="field"><label>Cancellation Reason</label><input id="cy_cancreason" placeholder="If cancelled"></div>
           <div class="field auto"><label>Status (Auto)</label><input id="cy_status" readonly></div>
@@ -1189,8 +1200,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <div class="field"><label>Embryo Grade / Quality</label><input id="es_grade" placeholder="e.g. 5AA, 4BB, Grade I"></div>
       <div class="field"><label>Storage Start Date</label><input id="es_startdate" type="date" oninput="esCalcRenewal()"></div>
       <div class="field auto"><label>Renewal Date (Auto Start+6mo, editable)</label><input id="es_renewal" type="date"></div>
-      <div class="field"><label>Annual Fee (₹)</label><input id="es_fee" type="number"></div>
-      <div class="field"><label>Fee Paid (₹)</label><input id="es_feepaid" type="number"></div>
+      <div class="field"><label>Annual Fee (₹) <span class="cc-money-note">🔒 admin</span></label><input id="es_fee" type="number"></div>
+      <div class="field"><label>Fee Paid (₹) <span class="cc-money-note">🔒 admin</span></label><input id="es_feepaid" type="number"></div>
       <div class="field"><label>Storage Status</label><select id="es_status" onchange="esCalcRemaining()"><option>Active</option><option>Renewed</option><option>Expired</option><option>Discarded</option></select></div>
       <div class="field"><label>Vial Location (Tank/Dewar)</label><input id="es_vial" placeholder="e.g. Tank A, Canister 3"></div>
       <div class="field"><label>Straw Colour</label><select id="es_strawcolor"><option value="">—</option><option>Blue</option><option>Green</option><option>White</option><option>Yellow</option><option>Orange</option></select></div>
@@ -1328,7 +1339,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <option value="10">October</option><option value="11">November</option><option value="12">December</option>
       </select>
       <select id="expYear" onchange="renderExpenses()" style="border:1.5px solid #e2e8f0;border-radius:7px;padding:7px 10px;font-family:var(--font)"></select>
-      <button class="btn btn-primary" onclick="openModal('modalExpense','New Expense')">+ Add Expense</button>
+      <button class="btn btn-primary" onclick="openModal('modalExpense','New Expense')">+ Add Expense</button><span class="cc-staff-banner" style="margin:0">🔒 View only. Bills and expenses are changed by an admin.</span>
       <button class="btn btn-secondary btn-sm" onclick="exportExpenseCSV()">⬇ CSV</button>
       <button class="btn btn-secondary btn-sm" onclick="exportExcel('expenses')">⬇ Excel</button>
       <button class="btn btn-secondary btn-sm" onclick="exportGoogleSheets('expenses')">📤 Google Sheets</button>
@@ -1588,7 +1599,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
         <div class="field"><label>Total Dose IU</label><input id="dn_totaldose" type="number"></div>
         <div class="field"><label>Oocytes Retrieved</label><input id="dn_oocytes" type="number"></div>
         <div class="field"><label>M2 (Mature)</label><input id="dn_m2" type="number"></div>
-        <div class="field"><label>Payment Given (₹)</label><input id="dn_payment" type="number"></div>
+        <div class="field"><label>Payment Given (₹) <span class="cc-money-note">🔒 admin</span></label><input id="dn_payment" type="number"></div>
         <div class="field"><label>Payment Method</label><select id="dn_paymethod"><option value="">—</option><option>Cash</option><option>Online Transfer</option><option>UPI</option></select></div>
         <div class="field"><label>Injections Given By</label><input id="dn_injby" placeholder="Dr. / Nurse name"></div>
         <div class="field"><label>Status</label><select id="dn_status"><option>Available</option><option>Allotted</option><option>Completed</option></select></div>
@@ -1628,7 +1639,7 @@ tbody td{padding:9px 12px;vertical-align:middle}
   <div class="modal-body">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
       <div class="field"><label>Brand Name</label><input id="ib_brand" placeholder="e.g. EUGON, GONAL-F"></div>
-      <div class="field"><label>Price per Unit (₹)</label><input id="ib_ppu" type="number" step="0.01" min="0" placeholder="e.g. 12.50"></div>
+      <div class="field"><label>Price per Unit (₹) <span class="cc-money-note">🔒 admin</span></label><input id="ib_ppu" type="number" step="0.01" min="0" placeholder="e.g. 12.50"></div>
       <div class="field"><label>Status</label><select id="ib_active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
       <div class="field"><label>Manufacturer / Notes</label><input id="ib_notes" placeholder="e.g. Sun Pharma, 75 IU vial"></div>
     </div>
@@ -1893,7 +1904,7 @@ async function loadAllFromSheets(opts){
     SHEET_STORES.forEach(k=>{ const b=SYNC.base[k]||{}; Object.keys(b).forEach(kk=>{ if(!_sheetKeys[k][kk]&&b[kk].c!=='\u0000dirty') delete b[kk]; }); });
     SYNC.lastPoll=Date.now(); SYNC.lastFull=Date.now();
     saveLocal();           // mirror to localStorage so offline reload works
-    if(window._woPending){ window._woPending=0; save('payments').then(ok=>{ if(ok) window._woSynced=true; }); }   // v25.1: send write-offs kept only on this device
+    if(window._woPending && !ccStaff()){ window._woPending=0; save('payments').then(ok=>{ if(ok) window._woSynced=true; }); }   // v25.1: send write-offs kept only on this device
     else window._woSynced = true;
     if(Object.keys(SYNC.dirty).length){ toast('Sending '+syncPendingCount()+' change(s) saved earlier on this device…','info'); syncFlush(); }
     hideLoading();
@@ -2061,11 +2072,13 @@ async function syncPush(s){
       Object.keys(sentDel).forEach(k=>{ delete b[k]; });
       syncTakeRev(s,res);
       keep(); return true;
-    } else { SYNC.lastErr=syncErrText(res); return false; }
+    } else if(res && res.denied){ keep(); ccDenied(s,res); return true; }
+    else { SYNC.lastErr=syncErrText(res); return false; }
   }
   // Whole tab (older sheet script, or a tab whose rows have no ids)
   const rows=syncRowsFor(s), seq=d.seq;
   const res=await apiPost('save',{store:s,data:rows});
+  if(res && res.denied){ delete SYNC.dirty[s]; syncSaveDirty(); ccDenied(s,res); return true; }
   if(!res || res.error || res.skipped){ SYNC.lastErr=res&&res.skipped?'An older copy of this save arrived late and was skipped':syncErrText(res); return !!(res&&res.skipped); }
   syncSetBase(s,rows);   // what the sheet now holds = what was sent
   const cur=SYNC.dirty[s];
@@ -3086,8 +3099,8 @@ function cyPlanReminder(){
 function cyApplyPlan(){
   const p=getPatient(document.getElementById('cy_patid').value.trim()); if(!p) return;
   if(p.plan_protocol && !document.getElementById('cy_protocol').value){ document.getElementById('cy_protocol').value=p.plan_protocol; cyProtocolChange(); }
-  if(p.plan_package && !document.getElementById('cy_package').value) document.getElementById('cy_package').value=p.plan_package;
-  toast('Protocol / package filled from registration plan','success');
+  if(p.plan_package && !ccStaff() && !document.getElementById('cy_package').value) document.getElementById('cy_package').value=p.plan_package;
+  toast(ccStaff()?'Protocol filled from registration plan':'Protocol / package filled from registration plan','success');
 }
 // ── v22: link a frozen transfer (FET) to the pick-up (OPU) its embryos came from ─────────────
 // A record is EITHER the pick-up itself (it holds the OPU date / stimulation — this includes freeze-all cycles and a
@@ -7162,6 +7175,56 @@ function authCurrent(){
 }
 function authIsAdmin(){ const a = authCurrent(); return !!(a && a.user && a.user.role === 'admin'); }
 
+// ══════════════════════════════════════════════════════════════════
+// v28 — STAFF (EMBRYOLOGISTS): CLINICAL ENTRIES ONLY, MONEY VIEW-ONLY
+// Staff see packages, payments, dues, write-offs, bills and costs, but every
+// money button is hidden, every money box is locked, and the sheet script v28
+// refuses money changes from Staff even if someone gets around the page.
+// ══════════════════════════════════════════════════════════════════
+const CC_MONEY_INPUTS = ['pat_plan_package','cy_package','cy_drug_cost','es_fee','es_feepaid','dn_payment','dn_paymethod','ib_ppu'];
+const CC_MONEY_FNS = ['savePayment','editPayment','delPayment','openCloseDue','saveCloseDue','undoWriteoff','saveBill','editBill','delBill','saveExpense','editExpense','delExpense','cyUseCostEst'];
+const CC_MONEY_MODALS = ['modalPayment','modalExpense','modalCloseDue'];
+const CC_STAFF_MSG = 'Staff can see packages, payments, dues, expenses and bills but cannot change them. Ask an admin.';
+function ccStaff(){ const a = authCurrent(); return !!(a && a.user && a.user.role !== 'admin'); }
+function ccApplyRole(){
+  const staff = ccStaff();
+  document.body.classList.toggle('cc-staff', staff);
+  CC_MONEY_INPUTS.forEach(id => {
+    const el = document.getElementById(id); if(!el) return;
+    if(el.tagName === 'SELECT') el.disabled = staff; else el.readOnly = staff;
+    el.classList.toggle('cc-money-lock', staff);
+    if(staff) el.title = 'Only an admin can change money details'; else if(el.title === 'Only an admin can change money details') el.title = '';
+  });
+}
+function ccDeniedPopup(msg){
+  const box = document.getElementById('staffDenied'), t = document.getElementById('staffDeniedTxt');
+  if(box && t){ t.textContent = msg; box.style.display = ''; }
+  else toast(msg, 'error');
+}
+// A change the sheet refused because of the Staff role: it is not kept on this
+// device (it would never save), the tab is read again from the sheet, and a red
+// pop-up says so.
+function ccDenied(store, res){
+  SYNC.lastErr = '';
+  ccDeniedPopup('Not saved. ' + String(res && res.error || CC_STAFF_MSG) + ' Your screen is being refreshed from the Google Sheet.');
+  setTimeout(async () => {   // read that tab again so the screen shows what the sheet holds
+    try{
+      const g = await apiPost('getOne', { store });
+      if(g && Array.isArray(g[store]) && !SYNC.dirty[store]){ const d = {}; d[store] = g[store]; syncTakeFresh(d); }
+    }catch(e){ if(SYNC.revs) SYNC.revs[store] = 'refused-' + Date.now(); }
+  }, 300);
+}
+(function ccGuardMoney(){
+  CC_MONEY_FNS.forEach(name => {
+    const fn = window[name]; if(typeof fn !== 'function') return;
+    window[name] = function(){ if(ccStaff()){ ccDeniedPopup(CC_STAFF_MSG); return; } return fn.apply(this, arguments); };
+  });
+  const om = window.openModal;
+  if(typeof om === 'function') window.openModal = function(id){ if(ccStaff() && CC_MONEY_MODALS.indexOf(id) !== -1){ ccDeniedPopup(CC_STAFF_MSG); return; } return om.apply(this, arguments); };
+  try{ ccApplyRole(); }catch(e){}
+})();
+
+
 // Remove patient records kept in this browser. Write-offs made on an older version
 // and not yet sent to the sheet are kept until the next successful load sends them.
 function wipeLocalPatientData(){
@@ -7271,10 +7334,11 @@ function authApplyUser(){
   if(box){
     box.style.display = a ? 'flex' : 'none';
     const who = document.getElementById('topbarWho');
-    if(who && a) who.innerHTML = escapeHtml(a.user.name || a.user.mobile) + '<span class="role">' + (a.user.role === 'admin' ? 'Admin' : 'Staff') + '</span>';
+    if(who && a) who.innerHTML = escapeHtml(a.user.name || a.user.mobile) + '<span class="role">' + (a.user.role === 'admin' ? 'Admin' : 'Staff · clinical') + '</span>';
   }
   const admin = authIsAdmin();
   document.querySelectorAll('.nav-btn[data-admin]').forEach(b => { b.style.display = admin ? '' : 'none'; });
+  ccApplyRole();
 }
 
 function authShow(msg){
@@ -7424,7 +7488,7 @@ function accRender(){
     const mob = escapeHtml(u.mobile);
     const self = u.mobile === me;
     const roleSel = `<select onchange="accSetRole('${mob}',this.value)" ${self?'disabled title="You cannot change your own role"':''} style="padding:4px 6px;border-radius:6px;border:1px solid #d5e3e8">
-        <option value="staff" ${u.role==='staff'?'selected':''}>Staff</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>`;
+        <option value="staff" ${u.role==='staff'?'selected':''}>Staff (clinical, money view-only)</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>`;
     const toggle = u.active
       ? (self ? '' : `<button class="btn btn-sm btn-danger" onclick="accSetActive('${mob}',false)">Block</button>`)
       : `<button class="btn btn-sm btn-primary" onclick="accSetActive('${mob}',true)">Allow</button>`;
@@ -7502,7 +7566,7 @@ async function authDiag(){
     try{ const d = await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 20 s')), 20000))]); r[1] = true; r[2] = d || ''; }
     catch(e){ r[1] = false; r[2] = String(e && e.message || e).slice(0, 80); }
     show(); };
-  rows.push(['Page v27, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
+  rows.push(['Page v28, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
   await step('Internet (google.com)', async () => { await fetch('https://www.google.com/generate_204?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google script address', async () => { await fetch(url + '?action=ping&cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google answer address', async () => { await fetch('https://script.googleusercontent.com/?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
@@ -7592,7 +7656,7 @@ setTimeout(v18FirstRun,3500);
         <div class="acc-form">
           <div><label>Mobile number (login ID)</label><input id="acc_mobile" inputmode="numeric" maxlength="14"></div>
           <div><label>Name</label><input id="acc_name"></div>
-          <div><label>Role</label><select id="acc_role"><option value="staff">Staff</option><option value="admin">Admin</option></select></div>
+          <div><label>Role</label><select id="acc_role"><option value="staff">Staff (clinical, money view-only)</option><option value="admin">Admin</option></select></div>
           <div><label>First password (6+ characters)</label><input id="acc_pw" type="password" autocomplete="new-password"></div>
           <div><button class="btn btn-primary" onclick="accAddUser()">Add login</button></div>
         </div>
