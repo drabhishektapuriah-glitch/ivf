@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Care & Cure IVF — Clinical Management (v28)</title>
+<title>Care & Cure IVF — Clinical Management (v29)</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -621,7 +621,7 @@ body.cc-staff .cc-staff-banner{display:block}
       </div>
     </div>
     <div class="page-hdr-actions">
-      <button class="btn btn-primary" onclick="openModal('modalEmbryo','New Storage Entry')">+ Add Entry</button>
+      <button class="btn btn-primary" onclick="esNewEntry('outside')">+ Add Entry</button>
       <button class="btn btn-secondary btn-sm" onclick="exportCSV('embryo')">⬇ CSV</button>
       <button class="btn btn-secondary btn-sm" onclick="exportExcel('embryo')">⬇ Excel</button>
     </div>
@@ -630,7 +630,7 @@ body.cc-staff .cc-staff-banner{display:block}
     <input type="text" id="embryoSearch" placeholder="Search by Patient ID or Name…" oninput="renderEmbryo()" style="min-width:260px">
     <select id="embryoStatusFilter" onchange="renderEmbryo()">
       <option value="">All Status</option>
-      <option>Active</option><option>Renewed</option><option>Expired</option><option>Discarded</option>
+      <option>Active</option><option>Used up</option><option>Renewed</option><option>Expired</option><option>Discarded</option>
     </select>
   </div>
   <div class="tbl-wrap">
@@ -643,6 +643,20 @@ body.cc-staff .cc-staff-banner{display:block}
       <th>T3 Date</th><th>T3 Qty</th><th>T3 Out</th>
       <th>Discarded</th><th>Remaining</th><th>Oocyte</th><th>Embryo</th><th></th>
     </tr></thead><tbody></tbody></table>
+  </div>
+  <!-- v29: embryo reports -->
+  <div style="background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-top:18px;overflow:hidden">
+    <div style="background:#00695c;color:#fff;padding:12px 18px;font-weight:600;font-size:.85rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap">🧊 Embryo reports <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="esRptCSV()">⬇ CSV of this report</button></div>
+    <div id="esRptBtns" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px 4px">
+      <button class="btn btn-secondary btn-sm" data-k="tank" onclick="esRpt('tank')">Tank stock</button>
+      <button class="btn btn-secondary btn-sm" data-k="thaw" onclick="esRpt('thaw')">Thaw survival</button>
+      <button class="btn btn-secondary btn-sm" data-k="pickup" onclick="esRpt('pickup')">Embryos per pick-up</button>
+      <button class="btn btn-secondary btn-sm" data-k="implant" onclick="esRpt('implant')">Implantation rate</button>
+      <button class="btn btn-secondary btn-sm" data-k="audit" onclick="esRpt('audit')">Audit: hand entries &amp; corrections</button>
+      <button class="btn btn-secondary btn-sm cc-admin-only" data-k="fees" data-admin="1" onclick="esRpt('fees')">Renewals &amp; fees (60 days)</button>
+      <button class="btn btn-secondary btn-sm" data-k="dups" onclick="esRpt('dups')">Possible duplicates</button>
+    </div>
+    <div id="esRptBody" style="padding:8px 18px 16px"></div>
   </div>
 </div>
 
@@ -1077,6 +1091,11 @@ body.cc-staff .cc-staff-banner{display:block}
         <div class="field"><label>ET Prep Start Date</label><input id="cy_etprepdate" type="date"></div>
         <div class="field"><label>ET / Transfer Date</label><input id="cy_etdate" type="date"></div>
         <div class="field"><label>ET Time</label><input id="cy_ettime" type="time"></div>
+        <div class="field cy-thawf" style="grid-column:1/-1;display:none"><label>🧊 Thaw from storage batch <button type="button" onclick="cyThawNewOutside()" title="Record embryos received from another clinic or embryo bank" style="margin-left:6px;font-size:.66rem;padding:1px 6px;border:1px solid #81d4fa;border-radius:4px;background:#e1f5fe;color:#01579b;cursor:pointer">＋ Received from outside</button></label><select id="cy_thaw_batch" onchange="cyThawCalc()"><option value="">—</option></select></div>
+        <div class="field cy-thawf" style="display:none"><label>Embryos Thawed</label><input id="cy_thawed" type="number" min="0" oninput="cyThawCalc()"></div>
+        <div class="field cy-thawf" style="display:none"><label>Survived Thaw</label><input id="cy_survived" type="number" min="0" oninput="cyThawCalc()"></div>
+        <div class="field" id="cy_manualField" style="grid-column:span 2;display:none"><label>Why entered by hand? <span style="color:var(--rose)">★</span></label><input id="cy_manual_reason" placeholder="e.g. embryos are in an older storage record"></div>
+        <div class="cy-thawf" id="cy_thawInfo" style="grid-column:1/-1;font-size:.76rem;color:var(--ink3);display:none"></div>
         <div class="field"><label>Embryos Transferred</label><input id="cy_transferred" type="number"></div>
         <div class="field"><label>Embryos Before Transfer <span style="color:var(--amber);font-weight:700" title="For FET or 2nd attempt: check previous cycle's Remaining column and enter that number here">★</span></label><input id="cy_before" type="number" placeholder="From previous cycle Remaining"></div>
         <div class="field auto"><label>Remaining (Auto)</label><input id="cy_remaining" readonly></div>
@@ -1193,6 +1212,19 @@ body.cc-staff .cc-staff-banner{display:block}
 <div class="modal" style="max-width:800px">
   <div class="modal-head"><h3>Embryo Storage Entry</h3><button class="modal-close" onclick="closeModal('modalEmbryo')">✕</button></div>
   <div class="modal-body">
+    <div id="es_originBox" style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#f3f6fb;border:1px solid #d6e0ee;font-size:.8rem;line-height:1.5">
+      <div id="es_originPickWrap" style="margin-bottom:6px"><label style="font-weight:700;display:block;margin-bottom:4px">Where are these embryos from?</label>
+        <select id="es_originPick" onchange="esOriginChange()" style="width:100%"><option value="outside">Received from outside (another clinic or an embryo bank)</option><option value="manual">Entered by hand, old style (a reason is needed)</option></select>
+        <div style="color:var(--ink4);margin-top:4px">Embryos frozen at a pick-up here need no entry: their batch is made when Embryos Frozen is saved in the Cycle Log.</div></div>
+      <div id="es_originInfo"></div>
+      <input type="hidden" id="es_origin">
+    </div>
+    <div id="es_outsideBox" style="display:none;margin-bottom:12px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+      <div class="field"><label>Clinic / embryo bank <span style="color:var(--rose)">★</span></label><input id="es_ext_clinic" placeholder="Where the embryos came from"></div>
+      <div class="field"><label>Date received</label><input id="es_ext_received" type="date"></div>
+      <div class="field" style="grid-column:span 2"><label>Their report / reference</label><input id="es_ext_report" placeholder="Report number, or where the report is kept"></div>
+    </div></div>
+    <div id="es_manualBox" style="display:none;margin-bottom:12px"><div class="field"><label>Why entered by hand? <span style="color:var(--rose)">★</span></label><input id="es_manual_reason" placeholder="e.g. embryos from a pick-up entered before the link existed"></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
       <div class="field"><label>Patient ID</label><input id="es_patid" oninput="esAutoFill()"></div>
       <div class="field auto"><label>Name (Auto)</label><input id="es_name" readonly></div>
@@ -1203,7 +1235,7 @@ body.cc-staff .cc-staff-banner{display:block}
       <div class="field"><label>Annual Fee (₹) <span class="cc-money-note">🔒 admin</span></label><input id="es_fee" type="number"></div>
       <div class="field"><label>Fee Paid (₹) <span class="cc-money-note">🔒 admin</span></label><input id="es_feepaid" type="number"></div>
       <div class="field"><label>Storage Status</label><select id="es_status" onchange="esCalcRemaining()"><option>Active</option><option>Renewed</option><option>Expired</option><option>Discarded</option></select></div>
-      <div class="field"><label>Vial Location (Tank/Dewar)</label><input id="es_vial" placeholder="e.g. Tank A, Canister 3"></div>
+      <div class="field" id="es_vialField"><label>Vial Location (Tank/Dewar)</label><input id="es_vial" placeholder="e.g. Tank A, Canister 3"></div>
       <div class="field"><label>Straw Colour</label><select id="es_strawcolor"><option value="">—</option><option>Blue</option><option>Green</option><option>White</option><option>Yellow</option><option>Orange</option></select></div>
       <div class="field"><label>Discard Date</label><input id="es_discarddate" type="date"></div>
       <div class="field"><label>Embryos Discarded</label><input id="es_discarded" type="number" value="0" oninput="esCalcRemaining()"></div>
@@ -1213,8 +1245,23 @@ body.cc-staff .cc-staff-banner{display:block}
       <div class="field"><label>Embryo Image Path</label><input id="es_embimg" placeholder="e.g. D:\IVF\Images\Embryo_Pat1.jpg"></div>
       <div class="field" style="grid-column:1/-1"><label>Remarks</label><textarea id="es_remarks" rows="2"></textarea></div>
     </div>
+    <div id="es_newFields" style="display:none;margin:12px 0;padding:10px 12px;border-radius:8px;background:#f1f8e9;border:1px solid #c5e1a5">
+      <div style="font-weight:700;font-size:.8rem;margin-bottom:8px;color:#33691e">🧊 Storage details</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+        <div class="field"><label>Tank <span style="color:var(--rose)">★</span></label><select id="es_tank" onchange="esTankChange()"><option value="">—</option><option>TANK-1</option><option>TANK-2</option><option>TANK-A</option><option value="OTHER">Other (type below)</option></select></div>
+        <div class="field"><label>Canister <span style="color:var(--rose)">★</span></label><select id="es_can"><option value="">—</option><option>CAN-1</option><option>CAN-2</option><option>CAN-3</option><option>CAN-4</option><option>CAN-5</option><option>CAN-6</option></select></div>
+        <div class="field"><label>Embryo day / stage</label><select id="es_stage"><option value="">—</option><option>D3</option><option>D5</option><option>D6</option><option>D7</option><option>Morula</option><option>Mixed</option></select></div>
+        <div class="field"><label>No. of straws</label><input id="es_straws" type="number" min="0"></div>
+        <div class="field"><label>Embryos per straw</label><input id="es_per_straw" placeholder="e.g. 1 or 2"></div>
+      </div>
+    </div>
+    <div id="es_thawBox" style="display:none;margin:12px 0;padding:10px 12px;border-radius:8px;background:#e8f5e9;border:1px solid #a5d6a7">
+      <div style="font-weight:700;font-size:.8rem;margin-bottom:8px;color:#1b5e20">🟢 Thaws from this batch (from the FETs in the Cycle Log)</div>
+      <div id="es_thawList"></div>
+      <div id="es_thawSummary" style="margin-top:8px;font-size:.8rem;display:flex;gap:16px;flex-wrap:wrap"></div>
+    </div>
     <!-- Transfer History — up to 3 -->
-    <div style="background:#e8f5e9;border-radius:8px;padding:14px;margin-top:14px">
+    <div id="es_tFull" style="background:#e8f5e9;border-radius:8px;padding:14px;margin-top:14px">
       <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sage);margin-bottom:10px">🟢 Transfer Events (from this storage batch)</div>
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;font-size:.82rem">
@@ -1274,12 +1321,16 @@ body.cc-staff .cc-staff-banner{display:block}
       <div class="field auto"><label>EDD (LMP + 280 days)</label><input id="ob_edd" readonly></div>
       <div class="field auto"><label>Gestational Age (live while ongoing)</label><input id="ob_ga" readonly></div>
       <div class="field"><label>Linked Transfer / Cycle <span style="color:#c62828;font-weight:700">* required</span> <span style="color:var(--ink4);font-weight:400">(the positive cycle this pregnancy came from)</span></label><select id="ob_cycleId" onchange="obSyncDating();obPrefillFromCycle()"><option value="">— enter Patient ID first —</option></select></div>
-      <div class="field"><label>Pregnancy Outcome</label><select id="ob_outcome" onchange="obSyncDating()"><option value="">—</option><option>Ongoing Pregnancy</option><option>Full Term Delivery</option><option>Preterm Delivery</option><option>Miscarriage</option><option>Chemical Pregnancy</option><option>IUFD</option></select></div>
+      <div class="field"><label>Pregnancy Outcome</label><select id="ob_outcome" onchange="obSyncDating()"><option value="">—</option><option>Ongoing Pregnancy</option><option>Full Term Delivery</option><option>Preterm Delivery</option><option>Miscarriage</option><option>Chemical Pregnancy</option><option>IUFD</option><option>Ectopic</option><option>Termination (MTP)</option></select></div>
       <div class="field"><label>Clinical Pregnancy <span style="color:var(--rose)">★</span> <span style="font-weight:500;color:var(--ink4)">(sac + heartbeat)</span></label><select id="ob_clinical_preg"><option value="">—</option><option>Yes</option><option>No</option><option>Biochemical only</option></select></div>
       <div class="field"><label>No. of Sacs</label><select id="ob_sacs"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></div>
-      <div class="field"><label>Delivery Date</label><input id="ob_delivdate" type="date" oninput="obSyncDating()"></div>
+      <div class="field"><label>Delivery / pregnancy-end date</label><input id="ob_delivdate" type="date" oninput="obSyncDating()"></div>
       <div class="field"><label>Sex of Child</label><select id="ob_sex"><option value="">—</option><option>Male</option><option>Female</option><option>2 Male (Twins)</option><option>2 Female (Twins)</option><option>Male+Female (Twins)</option></select></div>
-      <div class="field"><label>Birth Weight (kg)</label><input id="ob_bwt" type="number" step="0.1"></div>
+      <div class="field"><label>Birth Weight (kg)</label><input id="ob_bwt" type="number" step="0.01"></div>
+      <div class="field"><label>Mode of delivery</label><select id="ob_delmode"><option value="">—</option><option>Normal delivery</option><option>LSCS</option><option>Instrumental</option></select></div>
+      <div class="field"><label>2nd baby: sex <span style="font-weight:500;color:var(--ink4)">(twins)</span></label><select id="ob_sex2"><option value="">—</option><option>Male</option><option>Female</option></select></div>
+      <div class="field"><label>2nd baby: weight (kg)</label><input id="ob_bwt2" type="number" step="0.01"></div>
+      <div class="field"><label>NICU admission</label><select id="ob_nicu"><option value="">—</option><option>No</option><option>Yes</option></select></div>
       <div class="field"><label>Complications</label><select id="ob_complic"><option value="">—</option><option>PIH</option><option>GDM</option><option>APH</option><option>PPH</option><option>IUGR</option><option>Nil</option></select></div>
       <div class="field"><label>Last Entry Date</label><input id="ob_lastentry" type="date"></div>
       <div class="field"><label>Next Follow-up <button type="button" class="fu-calbtn" onclick="fuPick('ob_followup')" title="Pick a day from the follow-up calendar">📅</button></label><input id="ob_followup" type="date"></div>
@@ -1713,7 +1764,7 @@ function isScriptUrlValid(url){
   return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec\/?$/.test(s);
 }
 
-const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
+const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs','embryolog'];
 const DB = {};
 STORES.forEach(k => { DB[k] = []; });
 
@@ -1962,7 +2013,7 @@ function serializeForSheets(arr){
 //  • Reloading while signed in opens at once from this device's copy, then brings
 //    in the latest from the sheet without blocking the screen.
 // ══════════════════════════════════════════════════════════════════
-const SHEET_STORES=['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands'];
+const SHEET_STORES=['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','embryolog'];
 const SYNC={rowMode:null, liveMode:null, base:{}, dirty:{}, whole:{}, inflight:null, again:false, timer:null, tries:0,
   lastErr:'', lastOk:0, revs:null, renderDue:false, pollBusy:false, lastPoll:0, lastFull:0, okShown:true};
 const SYNC_RETRY=[3,8,15,30,60];
@@ -2097,6 +2148,7 @@ function syncErrText(res){
   const e=String(res&&(res.error||res.message)||'The sheet gave no answer');
   if(/busy|lock/i.test(e)) return 'The sheet is busy with another save';
   if(/Refused/i.test(e)) return 'The sheet refused it: '+e.replace(/^.*Refused:?\s*/i,'');
+  if(/Unknown store:\s*embryolog/i.test(e)) return 'The embryo audit needs sheet script v29. Paste Code.gs v29 in the sheet and deploy a new version';
   return 'The sheet answered: '+e;
 }
 function syncRetryLater(){
@@ -2372,6 +2424,7 @@ function normalizeAllDates(){
   DB.payments.forEach(p  => normalizeDateFields(p, ['date']));
   // v25: write-offs (Close due). Older data has no such store — start empty.
   if(!Array.isArray(DB.writeoffs)) DB.writeoffs = [];
+  if(!Array.isArray(DB.embryolog)) DB.embryolog = [];   // v29
   DB.writeoffs.forEach(w => { normalizeDateFields(w, ['date','void_date']); w.amount = +w.amount||0; w.voided = (String(w.voided||'').trim().toUpperCase()==='Y')?'Y':''; });
   DB.embryo.forEach(e    => normalizeDateFields(e, ['startdate','renewal','discarddate','t1date','t2date','t3date']));
   DB.obstetric.forEach(o => normalizeDateFields(o, ['delivdate','lastentry','followup']));
@@ -2533,13 +2586,443 @@ function strawChip(c){
   const hex=STRAW_COLORS[n]||'#9aa5b1';
   return `<span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:50%;background:${hex};border:1.5px solid ${n==='White'?'#718096':'rgba(0,0,0,.25)'};display:inline-block"></span>${escapeHtml(n)}</span>`;
 }
-function esRemaining(e){
+// ══════════════════════════════════════════════════════════════════════════
+// v29 (2 Jan 2027) — LINKED EMBRYO STORAGE
+// New entries only; every older storage record and FET stays exactly as it was.
+//  • A pick-up record (Fresh, or an FET that holds its own pick-up) whose Embryos Frozen is
+//    entered for the first time makes a storage batch linked to it (origin 'cycle').
+//  • Embryos received from another clinic / bank get a batch of their own (origin 'outside').
+//  • An FET picks the batch it thaws from and records Thawed / Survived. What is left in a linked
+//    batch is always worked out from those FETs, so nothing is typed twice and there is no limit
+//    of three transfers. Deleting an FET, or cancelling it before the thaw, puts its embryos back.
+//  • Hand entries (a batch in the old style, or an FET whose embryos are not in a linked batch)
+//    are allowed, but need a reason and are listed in the audit.
+//  • Every event goes to DB.embryolog (sheet tab "embryolog", sheet script v29): who, when,
+//    what, old → new number and the reason. The sheet script never changes or deletes a line.
+// ══════════════════════════════════════════════════════════════════════════
+const EMB_TANKS=['TANK-1','TANK-2','TANK-A'];
+const EMB_CANS=['CAN-1','CAN-2','CAN-3','CAN-4','CAN-5','CAN-6'];
+function esLinked(e){ return !!e&&(e.origin==='cycle'||e.origin==='outside'); }
+function esIsNew(e){ return !!e&&(esLinked(e)||e.origin==='manual'); }
+function esThawCycles(e,exceptId){ if(!e) return []; return (DB.cycles||[]).filter(c=>c&&c.thaw_batch===e.id&&c.id!==exceptId&&(+c.thawed||0)>0); }
+function esThawed(e,exceptId){ return esThawCycles(e,exceptId).reduce((s,c)=>s+(+c.thawed||0),0); }
+// Embryos left in a batch (single source of truth). exceptId = leave that FET out (the one being edited).
+function esRemaining(e,exceptId){
   if(!e) return 0;
   if(String(e.status||'').toLowerCase()==='discarded') return 0;
-  const total=+e.total||0;
-  const disc=+e.discarded||0;
+  const total=+e.total||0, disc=+e.discarded||0;
+  if(esLinked(e)) return Math.max(0,total-disc-esThawed(e,exceptId));
   const tr=(+e.t1qty||0)+(+e.t2qty||0)+(+e.t3qty||0);
   return Math.max(0,total-disc-tr);
+}
+// Fix: a batch with nothing left is shown as "Used up" (the stored status is not changed).
+function esStatusLabel(e){
+  const st=String(e&&e.status||'').trim()||'Active';
+  if(/^(active|renewed)$/i.test(st)&&(+e.total||0)>0&&esRemaining(e)<=0) return 'Used up';
+  return st;
+}
+function esBatchForCycle(cid){ return cid?(DB.embryo||[]).find(e=>e.origin==='cycle'&&String(e.src_cycle)===String(cid))||null:null; }
+function esOriginTag(e){ return e.origin==='cycle'?'🔗 from pick-up':e.origin==='outside'?'🏥 from outside':e.origin==='manual'?'✋ by hand':''; }
+function esWhere(e){
+  if(e.origin==='outside') return 'Received from '+(e.ext_clinic||'outside')+(e.ext_received?' on '+fmtDate(e.ext_received):'');
+  if(e.origin==='cycle'){ const c=(DB.cycles||[]).find(x=>x.id===e.src_cycle); return c?('Pick-up of '+(toISODate(c.opudate)?fmtDate(c.opudate):'cycle '+(c.cycno||'?'))):'Pick-up (record not found)'; }
+  return 'Stored '+(e.startdate?fmtDate(e.startdate):'');
+}
+function esBatchOption(e,exceptId){ return esWhere(e)+' · '+esRemaining(e,exceptId)+' of '+(e.total||0)+' left'+(e.vial?' · '+e.vial:''); }
+// The transfers from a batch: linked → its FETs (no limit); older batch → T1–T3 as typed.
+function esTransferRows(e){
+  if(esLinked(e)) return esThawCycles(e).sort((a,b)=>String(toISODate(a.etdate)||'').localeCompare(String(toISODate(b.etdate)||'')))
+    .map(c=>({date:c.etdate,qty:+c.transferred||0,thawed:+c.thawed||0,survived:c.survived,grade:c.et_grade||'',outcome:c.betaresult||'',cid:c.id}));
+  return [1,2,3].map(i=>({date:e['t'+i+'date'],qty:e['t'+i+'qty']||0,grade:e['t'+i+'grade']||'',outcome:e['t'+i+'outcome']||''}))
+    .filter(t=>t.date||+t.qty||t.grade||t.outcome);
+}
+function esParseLoc(v){
+  const s=String(v||'').toUpperCase();
+  const t=s.match(/TANK[\s\-_.]*([A-Z0-9]+)/), c=s.match(/CAN[A-Z]*[\s\-_.]*(\d+)/);
+  return {tank:t?'TANK-'+t[1]:'',can:c?'CAN-'+c[1]:''};
+}
+function esLoc(e){ return (esIsNew(e)&&(e.tank||e.can))?{tank:e.tank||'',can:e.can||''}:esParseLoc(e.vial); }
+function elAdd(o){
+  if(!Array.isArray(DB.embryolog)) DB.embryolog=[];
+  const r=Object.assign({id:uid(),on:fuNow(),by:fuWho(),kind:'',patid:'',batch:'',cycle:'',qty:'',old:'',new:'',reason:'',note:''},o);
+  Object.keys(r).forEach(k=>{ if(r[k]===undefined||r[k]===null) r[k]=''; });
+  DB.embryolog.push(r); return r;
+}
+function esRefreshStored(b){ if(b&&esLinked(b)){ b.transferred=esThawed(b); b.remaining=esRemaining(b); } }
+
+// ── Cycle form: thaw from a storage batch (FET) ───────────────────────────
+function cyOwnBatch(){ const id=document.getElementById('cy_editId').value; return id?esBatchForCycle(id):null; }
+function cyThawPopulate(sel){
+  const el=document.getElementById('cy_thaw_batch'); if(!el) return;
+  const pid=document.getElementById('cy_patid').value.trim(), editId=document.getElementById('cy_editId').value;
+  const prior=editId?(DB.cycles||[]).find(c=>c.id===editId):null;
+  const legacy=!!(prior&&!prior.thaw_batch);
+  let h='<option value="">'+(legacy?'— not linked (older record, numbers typed as before) —':'— choose where the thawed embryos came from —')+'</option>';
+  const own=cyOwnBatch();
+  const list=pid?(DB.embryo||[]).filter(e=>samePat(e.patid,pid)&&esLinked(e)&&(esRemaining(e,editId)>0||e.id===sel)):[];
+  list.forEach(e=>{ h+='<option value="'+escapeHtml(e.id)+'">'+escapeHtml((own&&e.id===own.id?'This record · ':'')+esBatchOption(e,editId))+'</option>'; });
+  if(!own&&cySrcModeVal==='own') h+='<option value="SELF">This record\'s own frozen embryos (batch is made when you save)</option>';
+  h+='<option value="MANUAL">Old storage record / not in the system — enter by hand</option>';
+  el.innerHTML=h; el.value=sel||''; if(el.value!==(sel||'')) el.value='';
+}
+function cyThawRefresh(){
+  const el=document.getElementById('cy_thaw_batch'); if(!el) return;
+  const fet=document.getElementById('cy_type').value==='FET';
+  const editId=document.getElementById('cy_editId').value;
+  const cur=el.value;
+  cyThawPopulate(cur);
+  if(fet&&!editId&&!el.value){            // new FET: suggest the batch its embryos most likely came from
+    const pid=document.getElementById('cy_patid').value.trim();
+    const src=(document.getElementById('cy_src_cycle')||{}).value||'';
+    let pick='';
+    if(cySrcModeVal==='earlier'&&src&&src!==CY_ELSEWHERE){ const b=esBatchForCycle(src); if(b&&esRemaining(b)>0) pick=b.id; }
+    else if(cySrcModeVal==='own') pick=cyOwnBatch()?cyOwnBatch().id:'SELF';
+    if(!pick&&(cySrcModeVal==='none'||src===CY_ELSEWHERE)){ const b=(DB.embryo||[]).find(e=>samePat(e.patid,pid)&&e.origin==='outside'&&esRemaining(e)>0); if(b) pick=b.id; }
+    if(pick){ el.value=pick; if(el.value!==pick) el.value=''; }
+  }
+  cyThawCalc();
+}
+function cyThawCalc(){
+  const fet=document.getElementById('cy_type').value==='FET';
+  document.querySelectorAll('.cy-thawf').forEach(x=>{ x.style.display=fet?'':'none'; });
+  const el=document.getElementById('cy_thaw_batch'), v=fet&&el?el.value:'';
+  const mf=document.getElementById('cy_manualField'); if(mf) mf.style.display=(fet&&v==='MANUAL')?'':'none';
+  const bEl=document.getElementById('cy_before'), info=document.getElementById('cy_thawInfo');
+  const editId=document.getElementById('cy_editId').value;
+  const thawed=+document.getElementById('cy_thawed').value||0, sv=document.getElementById('cy_survived').value, tr=+document.getElementById('cy_transferred').value||0;
+  let avail=null;
+  if(v==='SELF') avail=+document.getElementById('cy_frozen').value||0;
+  else if(v&&v!=='MANUAL'){ const b=(DB.embryo||[]).find(e=>e.id===v); if(b) avail=esRemaining(b,editId); }
+  if(avail!==null){ bEl.value=avail; bEl.readOnly=true; bEl.title='Worked out from the storage batch'; document.getElementById('cy_remaining').value=Math.max(0,avail-thawed); }
+  else { bEl.readOnly=false; bEl.title=''; cyRemainingTyped(); }
+  const warn=[];
+  if(avail!==null&&thawed>avail) warn.push('only '+avail+' embryo(s) left in this batch');
+  if(sv!==''&&+sv>thawed) warn.push('survived is more than thawed');
+  const base=sv!==''?+sv:thawed;
+  if(fet&&thawed>0&&tr>base) warn.push('transferred is more than '+(sv!==''?'survived':'thawed'));
+  if(fet&&v&&v!=='MANUAL'&&tr>0&&!thawed) warn.push('enter how many were thawed');
+  let msg='';
+  if(fet&&avail!==null) msg='🧊 '+avail+' embryo(s) in the batch for this transfer'+(thawed?' · '+thawed+' thawed'+(sv!==''?', '+sv+' survived':'')+(base-tr>0&&tr?' · '+(base-tr)+' thawed but not transferred':'')+' · '+Math.max(0,avail-thawed)+' left after this':'');
+  else if(fet&&v==='MANUAL') msg='✋ Typed by hand: this FET is listed in the embryo audit with your reason.';
+  else if(fet&&!v&&editId) msg='Older record: numbers stay as they were typed.';
+  if(info) info.innerHTML=(warn.length?'<span style="color:#c62828;font-weight:700">⚠ '+escapeHtml(warn.join(' · '))+'</span> ':'')+escapeHtml(msg);
+}
+// Fix: "Remaining (Auto)" is shown even when nothing was transferred.
+function cyRemainingTyped(){
+  const bv=document.getElementById('cy_before').value, t=+document.getElementById('cy_transferred').value||0;
+  document.getElementById('cy_remaining').value=(String(bv).trim()!=='')?Math.max(0,(+bv||0)-t):'';
+}
+function cyThawNewOutside(){
+  const pid=document.getElementById('cy_patid').value.trim();
+  if(!getPatient(pid)){ toast('Enter the Patient ID first','error'); return; }
+  esNewEntry('outside',pid);
+}
+
+// Works out what saving this cycle does to storage. Returns P (P.ok false = do not save).
+function cyLinkPlan(rec,prior){
+  const P={ok:true,logs:[],batchNew:null,batchUpd:null,openBatch:false};
+  const err=m=>{ toast(m,'error'); P.ok=false; return P; };
+  const fet=rec.type==='FET';
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  const sel=fet?g('cy_thaw_batch'):'';
+  rec.thawed=fet?g('cy_thawed'):''; rec.survived=fet?g('cy_survived'):'';
+  const mr=g('cy_manual_reason').trim();
+  // 1. this record's own frozen embryos → its linked storage batch
+  const holds=!(fet&&(rec.src_cycle||cySrcModeVal==='earlier'||cySrcModeVal==='none'));
+  const fz=+rec.frozen||0;
+  const priorFz=prior?String(prior.frozen==null?'':prior.frozen).trim():'';
+  let own=esBatchForCycle(rec.id);
+  if(!own&&holds&&fz>0&&(!prior||priorFz===''||+priorFz===0)){
+    const sd=toISODate(rec.opudate)||toISODate(rec.etdate)||todayStr();
+    own={id:uid(),patid:rec.patid,origin:'cycle',src_cycle:rec.id,total:fz,grade:'',startdate:sd,renewal:addMonths(sd,6),status:'Active',discarded:0,vial:'',transferred:0,remaining:fz,made_by:fuWho(),made_on:fuNow()};
+    P.batchNew=own; P.openBatch=true;
+    P.logs.push({kind:'made',patid:rec.patid,batch:own.id,cycle:rec.id,qty:fz,note:'Storage batch made from the pick-up record'});
+  } else if(own&&fz!==(+own.total||0)){
+    const others=esThawed(own,rec.id), mine=(sel===own.id||sel==='SELF')?(+rec.thawed||0):0, used=others+mine+(+own.discarded||0);
+    if(fz<used) return err('Embryos Frozen cannot be less than '+used+': that many from this batch are already thawed or discarded.');
+    let reason='';
+    if(others+mine>0){
+      reason=String(prompt('Embryos from this batch have already been thawed.\nWhy is Embryos Frozen changing from '+(own.total||0)+' to '+fz+'?')||'').trim();
+      if(!reason) return err('Not saved: a reason is needed to change Embryos Frozen after a thaw.');
+    }
+    P.batchUpd={id:own.id,total:fz};
+    P.logs.push({kind:'correct',patid:rec.patid,batch:own.id,cycle:rec.id,old:own.total||0,new:fz,reason,note:'Embryos Frozen changed in the Cycle Log'});
+  }
+  // 2. the thaw for this FET
+  let bId=sel;
+  if(sel==='SELF'){ if(!own) return err('This record has no frozen embryos yet. Enter Embryos Frozen, or choose another batch.'); bId=own.id; }
+  rec.thaw_batch=fet?bId:'';
+  const th=+rec.thawed||0, sv=rec.survived, tr=+rec.transferred||0;
+  if(fet&&bId&&bId!=='MANUAL'){
+    const b=(P.batchNew&&bId===P.batchNew.id)?P.batchNew:(DB.embryo||[]).find(e=>e.id===bId);
+    if(!b) return err('That storage batch was not found. Choose it again.');
+    if(!samePat(b.patid,rec.patid)) return err('That storage batch belongs to another patient.');
+    const total=(P.batchUpd&&P.batchUpd.id===b.id)?P.batchUpd.total:(+b.total||0);
+    const avail=String(b.status||'').toLowerCase()==='discarded'?0:Math.max(0,total-(+b.discarded||0)-esThawed(b,rec.id));
+    if(th>avail) return err('Only '+avail+' embryo(s) are left in that batch, so Embryos Thawed cannot be '+th+'.');
+    if(sv!==''&&+sv>th) return err('Survived ('+sv+') cannot be more than thawed ('+th+').');
+    if(th>0&&tr>(sv!==''?+sv:th)) return err('Transferred ('+tr+') cannot be more than '+(sv!==''?'survived':'thawed')+' ('+(sv!==''?sv:th)+').');
+    if(th===0&&tr>0) return err('Enter how many embryos were thawed for this transfer.');
+    rec.before=avail; rec.remaining=Math.max(0,avail-th);
+  }
+  if(fet&&bId==='MANUAL'){
+    if(!mr) return err('Write why this FET is entered by hand (for example: embryos are in an older storage record).');
+    rec.manual_reason=mr;
+    if(!prior||prior.thaw_batch!=='MANUAL'){ rec.manual_by=fuWho(); rec.manual_on=fuNow(); P.logs.push({kind:'hand',patid:rec.patid,cycle:rec.id,qty:th||tr||'',reason:mr,note:'FET entered by hand'}); }
+    else if(prior.manual_reason!==mr) P.logs.push({kind:'hand',patid:rec.patid,cycle:rec.id,reason:mr,note:'Reason changed (was: '+(prior.manual_reason||'—')+')'});
+  } else rec.manual_reason='';
+  if(fet&&!bId){
+    const legacy=!!(prior&&!prior.thaw_batch);
+    if(!legacy&&(th>0||tr>0)) return err('Choose where the thawed embryos came from: a storage batch, or "enter by hand".');
+  }
+  // 3. cancelled before the thaw → the embryos go back
+  const pB=prior?String(prior.thaw_batch||''):'', pT=prior?(+prior.thawed||0):0;
+  let returned=false;
+  if(fet&&bId&&bId!=='MANUAL'&&rec.cancelled==='Y'&&!(prior&&prior.cancelled==='Y')&&th>0){
+    if(!confirm('This FET is marked cancelled.\n\nWere the '+th+' embryo(s) already thawed?\n\nOK = yes, they were thawed (they stay used)\nCancel = no, put them back in storage')){
+      rec.thawed=''; rec.survived=''; rec.remaining=rec.before; returned=true;
+      if(pB===bId&&pT>0) P.logs.push({kind:'return',patid:rec.patid,batch:bId,cycle:rec.id,qty:pT,reason:'FET cancelled before the thaw'});
+    }
+  }
+  // 4. log the thaw
+  const nT=+rec.thawed||0;
+  if(!returned){
+    if(pB&&pB!=='MANUAL'&&pB!==rec.thaw_batch&&pT>0) P.logs.push({kind:'return',patid:rec.patid,batch:pB,cycle:rec.id,qty:pT,reason:'FET moved to another batch'});
+    if(rec.thaw_batch&&rec.thaw_batch!=='MANUAL'){
+      if(pB!==rec.thaw_batch&&nT>0) P.logs.push({kind:'thaw',patid:rec.patid,batch:rec.thaw_batch,cycle:rec.id,qty:nT,note:'Survived '+(rec.survived===''?'not entered':rec.survived)+', transferred '+tr});
+      else if(pB===rec.thaw_batch&&pT!==nT){
+        let reason='';
+        if(pT>0){ reason=String(prompt('The number thawed for this FET is changing from '+pT+' to '+nT+'. Why?')||'').trim(); if(!reason) return err('Not saved: a reason is needed to change the number thawed.'); }
+        P.logs.push({kind:pT>0?'thaw-edit':'thaw',patid:rec.patid,batch:rec.thaw_batch,cycle:rec.id,qty:nT,old:pT>0?pT:'',new:pT>0?nT:'',reason,note:pT>0?'Thawed number corrected':'Survived '+(rec.survived===''?'not entered':rec.survived)+', transferred '+tr});
+      } else if(pB===rec.thaw_batch&&nT>0&&prior&&String(prior.survived||'')!==String(rec.survived||'')) P.logs.push({kind:'thaw-edit',patid:rec.patid,batch:rec.thaw_batch,cycle:rec.id,qty:nT,note:'Survived changed from '+(prior.survived===''||prior.survived==null?'—':prior.survived)+' to '+(rec.survived===''?'—':rec.survived)});
+    }
+  }
+  return P;
+}
+function cyLinkApply(P){
+  let ch=false;
+  if(P.batchNew){ DB.embryo.push(P.batchNew); ch=true; }
+  if(P.batchUpd){ const b=DB.embryo.find(e=>e.id===P.batchUpd.id); if(b){ b.total=P.batchUpd.total; ch=true; } }
+  const ids=new Set(P.logs.map(l=>l.batch).filter(Boolean));
+  ids.forEach(id=>{ const b=DB.embryo.find(e=>e.id===id); if(b&&esLinked(b)){ esRefreshStored(b); ch=true; } });
+  P.logs.forEach(l=>elAdd(l));
+  if(ch) save('embryo');
+  if(P.logs.length) save('embryolog');
+}
+
+// ── Storage batch form ───────────────────────────────────────────────────
+function esNewEntry(origin,pid){
+  openModal('modalEmbryo','New Storage Entry');
+  document.getElementById('es_originPick').value=origin||'outside';
+  esOriginApply(origin||'outside',true);
+  if(pid){ document.getElementById('es_patid').value=pid; esAutoFill(); }
+  esCalcRemaining();
+}
+function esOriginChange(){ esOriginApply(document.getElementById('es_originPick').value,true); esCalcRemaining(); }
+function esOriginApply(origin,isNew){
+  document.getElementById('es_origin').value=origin||'';
+  const show=(id,on)=>{ const x=document.getElementById(id); if(x) x.style.display=on?'':'none'; };
+  const linked=origin==='cycle'||origin==='outside', fresh=origin==='cycle'||origin==='outside'||origin==='manual';
+  show('es_originPickWrap',!!isNew&&origin!=='cycle');
+  show('es_outsideBox',origin==='outside');
+  show('es_manualBox',origin==='manual');
+  show('es_newFields',fresh);
+  show('es_vialField',!fresh||document.getElementById('es_tank').value==='OTHER');
+  show('es_tFull',!linked);
+  show('es_thawBox',linked);
+  const tot=document.getElementById('es_total');
+  if(tot){ tot.readOnly=origin==='cycle'; tot.title=origin==='cycle'?'Comes from Embryos Frozen in the Cycle Log':''; }
+  const info=document.getElementById('es_originInfo');
+  if(info){
+    const id=document.getElementById('es_editId').value, e=id?(DB.embryo||[]).find(x=>x.id===id):null;
+    info.innerHTML=origin==='cycle'?('🔗 <b>Linked to the pick-up.</b> '+(e?escapeHtml(esWhere(e))+'. ':'')+'The total comes from Embryos Frozen in the Cycle Log; each FET that thaws from this batch is counted below.')
+      :origin==='outside'?'🏥 <b>Received from outside.</b> FETs pick this batch when they thaw from it, and what is left updates by itself.'
+      :origin==='manual'?'✋ <b>Entered by hand.</b> Transfers are typed in T1–T3 as before. This batch is listed in the embryo audit with your reason.'
+      :'📄 <b>Older record.</b> Kept exactly as it was entered (transfers typed in T1–T3).';
+  }
+}
+function esThawListHtml(e){
+  if(!e) return '<div class="text-muted" style="font-size:.78rem">No thaws yet. Each FET that thaws from this batch will be listed here.</div>';
+  const rows=esTransferRows(e);
+  if(!rows.length) return '<div class="text-muted" style="font-size:.78rem">No thaws yet. Each FET that thaws from this batch will be listed here.</div>';
+  return '<table style="width:100%;border-collapse:collapse;font-size:.78rem"><thead><tr style="background:#e8f5e9"><th style="padding:5px 8px;text-align:left">Transfer date</th><th>Thawed</th><th>Survived</th><th>Transferred</th><th>Best grade</th><th>β-hCG</th></tr></thead><tbody>'
+    +rows.map(t=>'<tr><td style="padding:5px 8px">'+(t.date?fmtDate(t.date):'—')+'</td><td style="text-align:center">'+t.thawed+'</td><td style="text-align:center">'+(t.survived===''||t.survived==null?'—':escapeHtml(String(t.survived)))+'</td><td style="text-align:center">'+t.qty+'</td><td style="text-align:center">'+escapeHtml(t.grade||'—')+'</td><td style="text-align:center">'+escapeHtml(t.outcome||'—')+'</td></tr>').join('')+'</tbody></table>';
+}
+function esTankChange(){ const o=document.getElementById('es_origin').value; esOriginApply(o,!document.getElementById('es_editId').value); }
+// Validation + audit for a storage save. Returns false to stop.
+function esLinkPlan(rec,prior){
+  const fresh=esIsNew(rec), linked=esLinked(rec);
+  const logs=[];
+  const err=m=>{ toast(m,'error'); return false; };
+  if(fresh){
+    if(!rec.startdate) return err('Storage start date is needed (it sets the renewal reminder).');
+    if(!rec.tank||!rec.can){ if(!(rec.tank==='OTHER'&&String(rec.vial||'').trim())) return err('Choose the tank and the canister.'); }
+    if(!(+rec.total>0)) return err('Enter how many embryos are in this batch.');
+    if(rec.origin==='outside'&&!String(rec.ext_clinic||'').trim()) return err('Enter the clinic or embryo bank the embryos came from.');
+    if(rec.origin==='manual'&&!String(rec.manual_reason||'').trim()) return err('Write why this batch is entered by hand.');
+  }
+  if(linked){
+    const thawed=prior?esThawed(prior):0;
+    if((+rec.total||0)<thawed+(+rec.discarded||0)) return err(thawed+' embryo(s) from this batch are already thawed'+((+rec.discarded||0)?' and '+rec.discarded+' discarded':'')+', so the total cannot be '+(+rec.total||0)+'.');
+    if(prior&&rec.origin==='outside'&&(+prior.total||0)!==(+rec.total||0)){
+      let reason='';
+      if(thawed>0){ reason=String(prompt('Embryos from this batch have already been thawed.\nWhy is the total changing from '+(prior.total||0)+' to '+(rec.total||0)+'?')||'').trim(); if(!reason) return err('Not saved: a reason is needed to change the total after a thaw.'); }
+      logs.push({kind:'correct',patid:rec.patid,batch:rec.id,old:prior.total||0,new:rec.total||0,reason,note:'Total changed in Embryo Storage'});
+    }
+  }
+  if(fresh){
+    const pd=prior?(+prior.discarded||0):0, nd=+rec.discarded||0;
+    if(nd!==pd){
+      if(!String(rec.discardreason||'').trim()) return err('Write the discard reason.');
+      logs.push({kind:'discard',patid:rec.patid,batch:rec.id,qty:nd,old:pd,new:nd,reason:rec.discardreason});
+    }
+    if(!prior){
+      if(rec.origin==='outside') logs.push({kind:'received',patid:rec.patid,batch:rec.id,qty:rec.total,note:'From '+rec.ext_clinic+(rec.ext_received?' on '+fmtDate(rec.ext_received):'')+(rec.ext_report?' · report: '+rec.ext_report:'')});
+      if(rec.origin==='manual') logs.push({kind:'hand',patid:rec.patid,batch:rec.id,qty:rec.total,reason:rec.manual_reason,note:'Storage batch entered by hand'});
+    } else if(rec.origin==='manual'&&prior.manual_reason!==rec.manual_reason) logs.push({kind:'hand',patid:rec.patid,batch:rec.id,reason:rec.manual_reason,note:'Reason changed (was: '+(prior.manual_reason||'—')+')'});
+  }
+  return logs;
+}
+
+// ── Embryo reports ───────────────────────────────────────────────────────
+let ES_RPT='';
+const EL_KIND={made:'Batch made from pick-up',received:'Received from outside',hand:'Entered by hand',thaw:'Thawed for FET','thaw-edit':'Thaw corrected',correct:'Number corrected',discard:'Discarded',return:'Embryos returned',removed:'Batch removed'};
+function esPct(a,b){ return b?Math.round(a/b*1000)/10+'%':'—'; }
+function esTbl(head,rows,empty){
+  if(!rows.length) return '<div class="tbl-empty" style="padding:14px">'+(empty||'Nothing to show yet.')+'</div>';
+  return '<div class="tbl-wrap"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function esPatName(pid){ return escapeHtml(getPatientName(pid)||'')+' <span class="text-muted">'+escapeHtml(String(pid||''))+'</span>'; }
+function esRpt(kind){
+  ES_RPT=(ES_RPT===kind)?'':kind;
+  document.querySelectorAll('#esRptBtns button').forEach(b=>b.classList.toggle('btn-primary',b.dataset.k===ES_RPT));
+  renderEsRpt();
+}
+function renderEsRpt(){
+  const box=document.getElementById('esRptBody'); if(!box) return;
+  if(!ES_RPT){ box.innerHTML=''; return; }
+  let h='';
+  try{ h=({tank:esRptTank,thaw:esRptThaw,pickup:esRptPickup,implant:esRptImplant,audit:esRptAudit,fees:esRptFees,dups:esRptDups})[ES_RPT](); }
+  catch(e){ console.error(e); h='<div class="tbl-empty">Report error: '+escapeHtml(e.message)+'</div>'; }
+  box.innerHTML=h;
+}
+function esRptTank(){
+  const live=(DB.embryo||[]).filter(e=>esRemaining(e)>0);
+  const g=new Map();
+  live.forEach(e=>{ const L=esLoc(e); const k=(L.tank||'Tank not clear')+'|'+(L.can||'Canister not clear'); if(!g.has(k)) g.set(k,[]); g.get(k).push(e); });
+  const keys=[...g.keys()].sort();
+  const sum=keys.map(k=>{ const a=g.get(k), [t,c]=k.split('|'); const straws=a.reduce((s,e)=>s+(+e.straws||0),0), known=a.filter(e=>+e.straws>0).length;
+    return [escapeHtml(t),escapeHtml(c),a.length,new Set(a.map(e=>canonPatId(e.patid))).size,'<b>'+a.reduce((s,e)=>s+esRemaining(e),0)+'</b>',known?straws+(known<a.length?' <span class="text-muted">('+known+' of '+a.length+' batches)</span>':''):'—']; });
+  const det=keys.flatMap(k=>g.get(k).map(e=>{ const L=esLoc(e); return [escapeHtml(L.tank||'?'),escapeHtml(L.can||'?'),esPatName(e.patid),esRemaining(e)+' / '+(e.total||0),escapeHtml(e.stage||'—'),e.straws?escapeHtml(String(e.straws)):'—',e.strawcolor?strawChip(e.strawcolor):'—',e.renewal?fmtDate(e.renewal):'—',escapeHtml(e.vial||'')]; }));
+  const unclear=live.filter(e=>{ const L=esLoc(e); return !L.tank||!L.can; }).length;
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">Batches that still hold embryos, by tank and canister. Older records are read from the typed location'+(unclear?'; <b>'+unclear+'</b> batch(es) have a location that could not be read — open them and pick the tank and canister':'')+'.</div>'
+    +esTbl(['Tank','Canister','Batches','Patients','Embryos left','Straws'],sum,'No embryos in storage.')
+    +'<div style="font-weight:700;margin:14px 0 6px">Every batch</div>'
+    +esTbl(['Tank','Canister','Patient','Left / total','Stage','Straws','Straw colour','Renewal','Typed location'],det);
+}
+function esRptThaw(){
+  const rows=(DB.cycles||[]).filter(c=>c.thaw_batch&&c.thaw_batch!=='MANUAL'&&(+c.thawed||0)>0);
+  const by=(keyf)=>{ const m=new Map(); rows.forEach(c=>{ const k=keyf(c)||'Not recorded'; if(!m.has(k)) m.set(k,{n:0,th:0,thK:0,sv:0}); const a=m.get(k); a.n++; a.th+=(+c.thawed||0); if(String(c.survived==null?'':c.survived).trim()!==''){ a.thK+=(+c.thawed||0); a.sv+=(+c.survived||0); } }); return [...m.entries()].sort((a,b)=>b[1].th-a[1].th).map(([k,a])=>[escapeHtml(k),a.n,a.th,a.thK?a.sv+' of '+a.thK:'—','<b>'+esPct(a.sv,a.thK)+'</b>']); };
+  const bat=id=>(DB.embryo||[]).find(e=>e.id===id)||{};
+  const head=['','FETs','Embryos thawed','Survived (where entered)','Survival'];
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">FETs that thawed from a linked storage batch (new entries from v29). Survival counts only FETs where Survived was entered.</div>'
+    +'<div style="font-weight:700;margin:8px 0 6px">By embryologist (transfer)</div>'+esTbl(['Embryologist'].concat(head.slice(1)),by(c=>c.emb_transfer||c.emb_pickup),'No linked thaws recorded yet.')
+    +'<div style="font-weight:700;margin:14px 0 6px">By embryo day / stage at freezing</div>'+esTbl(['Stage'].concat(head.slice(1)),by(c=>bat(c.thaw_batch).stage),'No linked thaws recorded yet.');
+}
+function esCycleResult(c){
+  if(!c) return '';
+  const ob=(DB.obstetric||[]).find(o=>o.cycleId===c.id);
+  const oc=ob?String(ob.outcome||''):'';
+  if(/Delivery/.test(oc)) return 'baby';
+  if(ob&&isEpisodeOpen(ob)&&c.betaresult==='Positive') return 'ongoing';
+  if(c.betaresult==='Positive') return oc?'lost':'positive';
+  if(c.betaresult==='Negative') return 'negative';
+  return '';
+}
+function esRptPickup(){
+  const rank={baby:5,ongoing:4,positive:3,lost:2,negative:1,'':0};
+  const label={baby:'👶 Baby born',ongoing:'🤰 Ongoing pregnancy',positive:'β-hCG positive',lost:'Pregnancy lost',negative:'Negative so far','':'No result yet'};
+  const rows=(DB.embryo||[]).filter(esLinked).map(e=>{
+    const src=e.origin==='cycle'?(DB.cycles||[]).find(c=>c.id===e.src_cycle):null;
+    const th=esThawCycles(e);
+    const thawed=th.reduce((s,c)=>s+(+c.thawed||0),0), trans=th.reduce((s,c)=>s+(+c.transferred||0),0);
+    const lostThaw=th.reduce((s,c)=>s+(String(c.survived==null?'':c.survived).trim()!==''?Math.max(0,(+c.thawed||0)-(+c.survived||0)):0),0);
+    let best='';
+    [src&&+src.transferred>0&&src.type==='Fresh'?src:null].concat(th).forEach(c=>{ const r=esCycleResult(c); if(rank[r]>rank[best]) best=r; });
+    return [esPatName(e.patid),escapeHtml(esWhere(e)),e.total||0,(src&&src.type==='Fresh'&&+src.transferred>0)?src.transferred:'—',thawed,lostThaw||'—',trans,+e.discarded||0,'<b>'+esRemaining(e)+'</b>',label[best]];
+  });
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">Each linked batch (new entries from v29), what happened to its embryos, and the best result so far. Older storage records are not in this list because they have no link to their pick-up.</div>'
+    +esTbl(['Patient','Batch','Frozen','Fresh transfer','Thawed','Lost at thaw','Transferred from storage','Discarded','Left','Best result'],rows,'No linked batches yet. They start with the next pick-up whose Embryos Frozen is saved.');
+}
+function esGradeClass(g){
+  const s=String(g||'').toUpperCase().replace(/\s/g,'');
+  if(!s) return 'Not recorded';
+  const m=s.match(/[1-6]([ABC])([ABC])/);
+  if(m){ const x=m[1]+m[2]; return x==='AA'?'AA':(x==='AB'||x==='BA')?'AB / BA':x==='BB'?'BB':'BC or lower'; }
+  if(/\d+\(\d\)|^\d+C/.test(s)) return 'Day-3 grade';
+  if(/MORULA/.test(s)) return 'Morula';
+  return 'Other';
+}
+function esRptImplant(){
+  let noSacs=0;
+  const list=[];
+  (DB.cycles||[]).forEach(c=>{
+    if(c.cancelled==='Y'||!c.etdate||!(+c.transferred>0)) return;
+    if(c.betaresult!=='Positive'&&c.betaresult!=='Negative') return;
+    let sacs=0;
+    if(c.betaresult==='Positive'){ const ob=(DB.obstetric||[]).find(o=>o.cycleId===c.id); const v=parseInt((ob&&ob.sacs)||c.sacs); if(isNaN(v)){ const cp=(ob&&ob.clinical_preg)||c.clinical_preg; if(cp==='No'||cp==='Biochemical only') sacs=0; else { noSacs++; return; } } else sacs=v; }
+    list.push({c,sacs,n:+c.transferred});
+  });
+  const by=keyf=>{ const m=new Map(); list.forEach(x=>{ const k=keyf(x.c); if(!m.has(k)) m.set(k,{t:0,e:0,s:0}); const a=m.get(k); a.t++; a.e+=x.n; a.s+=x.sacs; }); return [...m.entries()].sort((a,b)=>b[1].e-a[1].e).map(([k,a])=>[escapeHtml(k),a.t,a.e,a.s,'<b>'+esPct(a.s,a.e)+'</b>']); };
+  const tot=list.reduce((a,x)=>({e:a.e+x.n,s:a.s+x.sacs}),{e:0,s:0});
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">Implantation rate = gestational sacs ÷ embryos transferred, for transfers with a β-hCG result (all records). Overall: <b>'+esPct(tot.s,tot.e)+'</b> ('+tot.s+' sacs from '+tot.e+' embryos in '+list.length+' transfers).'+(noSacs?' '+noSacs+' positive transfer(s) have no number of sacs yet and are left out.':'')+'</div>'
+    +'<div style="font-weight:700;margin:8px 0 6px">By embryo day at transfer</div>'+esTbl(['Day','Transfers','Embryos','Sacs','Implantation'],by(c=>c.et_day||'Not recorded'))
+    +'<div style="font-weight:700;margin:14px 0 6px">By best embryo grade</div>'+esTbl(['Grade','Transfers','Embryos','Sacs','Implantation'],by(c=>esGradeClass(c.et_grade)))
+    +'<div style="font-weight:700;margin:14px 0 6px">Fresh vs frozen</div>'+esTbl(['Type','Transfers','Embryos','Sacs','Implantation'],by(c=>c.type||'Not recorded'));
+}
+function esRptAudit(){
+  const f=(document.getElementById('esAuditFilter')||{}).value||'';
+  const logs=(DB.embryolog||[]).slice().filter(l=>!f||(f==='hand'?l.kind==='hand':f==='correct'?(l.kind==='correct'||l.kind==='thaw-edit'):f==='return'?(l.kind==='return'||l.kind==='removed'):f==='discard'?l.kind==='discard':true))
+    .sort((a,b)=>String(b.on||'').localeCompare(String(a.on||'')));
+  const bat=id=>(DB.embryo||[]).find(e=>e.id===id);
+  const cyc=id=>(DB.cycles||[]).find(c=>c.id===id);
+  const rows=logs.map(l=>{ const b=bat(l.batch), c=cyc(l.cycle);
+    const what=[b?escapeHtml(esWhere(b)):'',c?escapeHtml('Cycle '+(c.cycno||'?')+'/'+(c.attempt||'?')+(c.etdate?' · ET '+fmtDate(c.etdate):'')):''].filter(Boolean).join('<br>')||'—';
+    const num=(l.old!==''&&l.new!=='')?escapeHtml(l.old+' → '+l.new):escapeHtml(String(l.qty===''?'—':l.qty));
+    return [escapeHtml(String(l.on||'')),escapeHtml(l.by||'—'),'<b>'+escapeHtml(EL_KIND[l.kind]||l.kind)+'</b>',esPatName(l.patid),what,num,escapeHtml([l.reason,l.note].filter(Boolean).join(' · ')||'—')]; });
+  const handB=(DB.embryo||[]).filter(e=>e.origin==='manual').map(e=>['Storage batch',esPatName(e.patid),escapeHtml((e.total||0)+' embryos · stored '+(e.startdate?fmtDate(e.startdate):'—')),escapeHtml(e.manual_reason||'—'),escapeHtml(e.made_by||'—'),escapeHtml(e.made_on||'—')]);
+  const handF=(DB.cycles||[]).filter(c=>c.thaw_batch==='MANUAL').map(c=>['FET',esPatName(c.patid),escapeHtml('Cycle '+(c.cycno||'?')+'/'+(c.attempt||'?')+(c.etdate?' · ET '+fmtDate(c.etdate):'')+(c.transferred?' · '+c.transferred+' transferred':'')),escapeHtml(c.manual_reason||'—'),escapeHtml(c.manual_by||'—'),escapeHtml(c.manual_on||'—')]);
+  return '<div style="font-weight:700;margin:4px 0 6px">Records entered by hand ('+(handB.length+handF.length)+')</div>'
+    +'<div class="text-muted" style="font-size:.78rem;margin-bottom:6px">If the same reason keeps coming up, the form may need a change so staff do not have to work around it.</div>'
+    +esTbl(['Kind','Patient','Record','Why','Entered by','When'],handB.concat(handF),'No hand entries.')
+    +'<div style="display:flex;align-items:center;gap:10px;margin:14px 0 6px"><b>Embryo audit trail</b><select id="esAuditFilter" onchange="renderEsRpt()" style="font-size:.78rem"><option value="">All events</option><option value="hand">Hand entries</option><option value="correct">Corrections</option><option value="return">Returns and removals</option><option value="discard">Discards</option></select></div>'
+    +esTbl(['When','By','What','Patient','Record','Number','Reason / note'],rows,'No embryo events yet. They start with the first linked freeze or thaw.');
+}
+function esRptFees(){
+  if(ccStaff()) return '<div class="tbl-empty">Storage fees are for admins.</div>';
+  const today=todayStr();
+  const rows=(DB.embryo||[]).filter(e=>e.renewal&&esRemaining(e)>0&&diffDays(today,e.renewal)<=60).sort((a,b)=>String(toISODate(a.renewal)).localeCompare(String(toISODate(b.renewal))))
+    .map(e=>{ const d=diffDays(today,e.renewal), due=(+e.fee||0)-(+e.feepaid||0); return [esPatName(e.patid),esRemaining(e),fmtDate(e.renewal),d<0?'<span class="text-red fw600">'+Math.abs(d)+' days overdue</span>':d+' days',inr(e.fee),e.feepaid?inr(e.feepaid):'<span class="text-muted">not entered</span>','<b>'+inr(due)+'</b>']; });
+  const blank=(DB.embryo||[]).filter(e=>!e.startdate&&esRemaining(e)>0).length;
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">Batches with embryos left whose renewal is overdue or due in the next 60 days. Fee Paid has not been entered on older batches, so their full fee shows as due.'+(blank?' '+blank+' batch(es) with embryos have no storage start date, so they never come up here.':'')+'</div>'
+    +esTbl(['Patient','Embryos left','Renewal','When','Fee','Fee paid','Due'],rows,'No renewals due in the next 60 days.');
+}
+function esRptDups(){
+  const by=new Map(); (DB.embryo||[]).forEach(e=>{ const k=canonPatId(e.patid); if(!by.has(k)) by.set(k,[]); by.get(k).push(e); });
+  const norm=s=>String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  const rows=[];
+  by.forEach(a=>{ for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const x=a[i], y=a[j];
+    const sameT=x.t1date&&toISODate(x.t1date)===toISODate(y.t1date)&&String(x.t1qty)===String(y.t1qty);
+    const sameG=norm(x.grade)&&norm(x.grade)===norm(y.grade)&&String(x.total)===String(y.total);
+    if(sameT||sameG) rows.push([esPatName(x.patid),escapeHtml((x.total||0)+' · '+(x.grade||'—')+' · '+(x.startdate?fmtDate(x.startdate):'no start date')+' · '+esStatusLabel(x)),escapeHtml((y.total||0)+' · '+(y.grade||'—')+' · '+(y.startdate?fmtDate(y.startdate):'no start date')+' · '+esStatusLabel(y)),sameT?'Same first transfer ('+fmtDate(x.t1date)+', '+x.t1qty+')':'Same total and grades',
+      '<button class="btn btn-secondary btn-sm btn-icon" onclick="editEmbryo(\''+jsq(x.id)+'\')">✏️</button> <button class="btn btn-secondary btn-sm btn-icon" onclick="editEmbryo(\''+jsq(y.id)+'\')">✏️</button>']); } });
+  return '<div class="text-muted" style="font-size:.78rem;margin-bottom:8px">Pairs of storage records for the same patient that look like the same embryos entered twice. Nothing is changed here: open both and keep the right one.</div>'
+    +esTbl(['Patient','Record 1','Record 2','Why it looks the same','Open'],rows,'No likely duplicates.');
+}
+function esRptCSV(){
+  const box=document.getElementById('esRptBody'); if(!box||!ES_RPT) { toast('Open a report first','info'); return; }
+  const lines=[]; box.querySelectorAll('table').forEach(t=>{ t.querySelectorAll('tr').forEach(tr=>{ lines.push(toCSVRow([...tr.children].map(td=>td.textContent.trim()))); }); lines.push(''); });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'})); a.download='CareCure_embryo_'+ES_RPT+'_'+todayStr()+'.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 // Sum of live remaining embryos across all storage batches for a patient (for cycle-log reminder column).
 function patientStoredEmbryos(patid){
@@ -2566,7 +3049,7 @@ function getLastVisit(patid){
 // chemical / IUFD). Anything else — "Ongoing Pregnancy" OR a blank outcome that
 // was never finalised — is treated as OPEN. Closed episodes must never create
 // pregnancy reminders, ANC-board rows or "Pregnant" status.
-const CLOSED_OUTCOMES=['Full Term Delivery','Preterm Delivery','Miscarriage','Chemical Pregnancy','IUFD'];
+const CLOSED_OUTCOMES=['Full Term Delivery','Preterm Delivery','Miscarriage','Chemical Pregnancy','IUFD','Ectopic','Termination (MTP)'];   // v29: + Ectopic, Termination
 function isEpisodeClosed(o){ return !!o && CLOSED_OUTCOMES.includes(String(o.outcome||'').trim()); }
 function isEpisodeOpen(o){ return !!o && !isEpisodeClosed(o); }
 function openEpisodesFor(pid){ return DB.obstetric.filter(o=>samePat(o.patid,pid)&&isEpisodeOpen(o)); }
@@ -2661,7 +3144,10 @@ function fuLegacyCandidates(p){
   });
   eps.forEach(o=>{ if(isEpisodeOpen(o)&&o.followup) out.push({date:iso(o.followup),entry:iso(o.lastentry),src:'Obstetric record',srcType:'obs',srcId:o.id}); });
   if(anyOpen) (DB.obsVisits||[]).forEach(v=>{ if(samePat(v.patid,pid)&&v.nextvisit) out.push({date:iso(v.nextvisit),entry:iso(v.visitdate),src:'ANC visit '+fmtDate(v.visitdate),srcType:'obsvisit',srcId:v.id}); });
-  return out.filter(x=>x.date).sort((a,b)=>b.entry.localeCompare(a.entry)||b.date.localeCompare(a.date));
+  // v29: once a pregnancy has ended (and none is ongoing), a date set before that end is stale
+  const _ends=eps.filter(isEpisodeClosed).map(endOf).filter(Boolean).sort(), _lastEnd=_ends.length?_ends[_ends.length-1]:'';
+  return out.filter(x=>x.date).filter(x=>anyOpen||!_lastEnd||(x.entry?x.entry>_lastEnd:x.date>_lastEnd))
+    .sort((a,b)=>b.entry.localeCompare(a.entry)||b.date.localeCompare(a.date));
 }
 function fuReasonGuess(c){
   if(!c) return '';
@@ -3204,6 +3690,7 @@ function cySrcChange(){
   else msg='Choose one of the two buttons above. (Until you do, the full form stays open.)';
   if(info) info.innerHTML=msg;
   if(tb){ tb.style.display=(linked||elsewhere)?'':'none'; tb.textContent=cyForceStim?'Hide stimulation fields':'Show stimulation fields'; }
+  try{ cyThawRefresh(); }catch(e){ console.error(e); }   // v29
 }
 // ── v22: optional screen — confirm links for frozen transfers entered before the link existed.
 // Suggests a source for each; nothing is written until you press Link on that row.
@@ -3357,9 +3844,10 @@ function cyDonorFill(){
   if(el) el.value=donor?donor.name:'';
 }
 function updateCyRemaining(){
-  const b=+document.getElementById('cy_before').value||0;
-  const t=+document.getElementById('cy_transferred').value||0;
-  document.getElementById('cy_remaining').value=(b&&t)?b-t:'';
+  const el=document.getElementById('cy_thaw_batch');
+  if(document.getElementById('cy_type').value==='FET'&&el&&el.value&&el.value!=='MANUAL'){ cyThawCalc(); return; }   // v29: linked batch
+  cyRemainingTyped();
+  try{ cyThawCalc(); }catch(e){}
 }
 function updateCyBetaDate(){
   const etd=document.getElementById('cy_etdate').value;
@@ -3590,6 +4078,11 @@ function saveCycle(){
   ['emb_pickup','emb_freeze','emb_transfer'].forEach(k=>{ rec[k]=normEmb(rec[k]); });
   if(rec.emb_pickup){ if(!rec.emb_freeze) rec.emb_freeze=rec.emb_pickup; if(!rec.emb_transfer) rec.emb_transfer=rec.emb_pickup; }  // default = same person
   rec.status=cycleStatus(rec);
+  // v29: a total dose lower than the daily dose is usually the number of days
+  { const _td=+rec.totaldose||0, _dd=+rec.dailydose||0;
+    if(_td>0&&_dd>0&&_td<_dd&&!confirm('Total dose is '+_td+' IU but the daily dose is '+_dd+' IU. Was the number of days typed instead of the total IU?\n\nOK = save as it is\nCancel = go back and fix it')) return; }
+  // v29: linked embryo storage (checks first; nothing is changed if it says no)
+  const _LP=cyLinkPlan(rec,DB.cycles.find(c=>c.id===rec.id)); if(!_LP.ok) return;
   // v18: overlay on the prior record so a field this form doesn't know about is never lost
   const _prior=DB.cycles.find(c=>c.id===rec.id);
   const idx=DB.cycles.findIndex(c=>c.id===rec.id);
@@ -3597,6 +4090,7 @@ function saveCycle(){
   if(idx>=0){ DB.cycles[idx]=rec; toast('Cycle updated','success'); }
   else{ DB.cycles.push(rec); toast('Cycle saved — new entry added','success'); }
   save('cycles');
+  cyLinkApply(_LP);   // v29
   if(fuFromForm(patid,{date:rec.nextvisit,oldDate:_prior?_prior.nextvisit:'',reason:fuFormReason('cy_fu_reason'),defReason:fuReasonGuess(rec)||'Cycle follow-up',src:'Cycle '+(rec.cycno||'?')+'/'+(rec.attempt||'?'),srcType:'cycle',srcId:rec.id})) save('patients');   // v27
   cySaveRemarks(patid);          // v16: dated remarks shared with Patient Register
   // v22: gentle data-quality reminders (never block the save)
@@ -3632,6 +4126,7 @@ function saveCycle(){
     if(!ep){ DB.obstetric.push({id:uid(),patid,cycleId:rec.id,outcome:'Ongoing Pregnancy',lastentry:todayStr()}); save('obstetric'); toast('Obstetric entry auto-created','info'); }
   }
   renderAll();
+  if(_LP.openBatch&&_LP.batchNew){ const _bid=_LP.batchNew.id; setTimeout(()=>{ editEmbryo(_bid); toast('A storage batch was made from this pick-up. Add the tank, canister, straws and grades.','info'); },350); }   // v29
 }
 
 function savePayment(){
@@ -3698,6 +4193,19 @@ function savePayment(){
 }
 
 function esCalcRemaining(){
+  { // v29: a linked batch counts its FETs
+    const _o=(document.getElementById('es_origin')||{}).value||'';
+    if(_o==='cycle'||_o==='outside'){
+      const id=document.getElementById('es_editId').value, e=id?DB.embryo.find(x=>x.id===id):null;
+      const total=+document.getElementById('es_total').value||0, disc=+document.getElementById('es_discarded').value||0, th=e?esThawed(e):0;
+      const st=(document.getElementById('es_status')?.value||'').toLowerCase();
+      const remaining=st==='discarded'?0:Math.max(0,total-disc-th);
+      const sm=document.getElementById('es_thawSummary');
+      if(sm) sm.innerHTML='<span>Total: <b>'+total+'</b></span><span>Thawed: <b>'+th+'</b></span><span>Discarded: <b style="color:var(--rose)">'+disc+'</b></span><span>Left: <b style="color:var(--teal)">'+remaining+'</b></span>'+(total<th+disc?'<span style="color:#c62828;font-weight:700">⚠ total is less than thawed + discarded</span>':'');
+      const tl=document.getElementById('es_thawList'); if(tl) tl.innerHTML=esThawListHtml(e);
+      return {total,disc,transferred:th,remaining};
+    }
+  }
   const total=+document.getElementById('es_total').value||0;
   const disc=+document.getElementById('es_discarded').value||0;
   const t1=+document.getElementById('es_t1qty').value||0;
@@ -3747,14 +4255,33 @@ function saveEmbryo(){
     t3grade:document.getElementById('es_t3grade').value,
     t3outcome:document.getElementById('es_t3outcome').value,
   };
-  { const _pe=DB.embryo.find(x=>x.id===rec.id); if(_pe) Object.keys(_pe).forEach(k=>{ if(!(k in rec)) rec[k]=_pe[k]; }); }
-  rec.transferred=transferred;
-  rec.remaining=remaining;
+  // v29: origin, storage details, audit
+  const _pe=DB.embryo.find(x=>x.id===rec.id);
+  const _org=_pe?String(_pe.origin||''):(document.getElementById('es_origin').value||'');
+  const _v=id=>(document.getElementById(id)||{}).value||'';
+  if(_org) rec.origin=_org;
+  if(esIsNew(rec)){
+    rec.tank=_v('es_tank'); rec.can=_v('es_can'); rec.stage=_v('es_stage'); rec.straws=_v('es_straws'); rec.per_straw=_v('es_per_straw');
+    if(rec.tank&&rec.tank!=='OTHER'&&rec.can) rec.vial=rec.tank+','+rec.can;
+    if(_org==='outside'){ rec.ext_clinic=_v('es_ext_clinic').trim(); rec.ext_received=_v('es_ext_received'); rec.ext_report=_v('es_ext_report').trim(); }
+    if(_org==='manual') rec.manual_reason=_v('es_manual_reason').trim();
+    if(!_pe){ rec.made_by=fuWho(); rec.made_on=fuNow(); }
+  }
+  if(_org==='cycle'&&_pe) rec.total=_pe.total;          // the pick-up record owns this number
+  if(_pe) Object.keys(_pe).forEach(k=>{ if(!(k in rec)) rec[k]=_pe[k]; });
+  if(esLinked(rec)) ['t1','t2','t3'].forEach(t=>['date','qty','grade','outcome'].forEach(f=>{ rec[t+f]=_pe?(_pe[t+f]||''):''; }));
+  const _elog=esLinkPlan(rec,_pe); if(_elog===false) return;
+  if(esLinked(rec)){ rec.transferred=esThawed(rec); rec.remaining=esRemaining(rec); }
+  else { rec.transferred=transferred; rec.remaining=remaining; }
   rec.feedue=(+rec.fee||0)-(+rec.feepaid||0);
   const idx=DB.embryo.findIndex(e=>e.id===rec.id);
   if(idx>=0){ DB.embryo[idx]=rec; toast('Storage updated','success'); }
   else{ DB.embryo.push(rec); toast('Storage entry saved','success'); }
-  save('embryo'); closeModal('modalEmbryo'); renderAll();
+  save('embryo');
+  _elog.forEach(l=>elAdd(l)); if(_elog.length) save('embryolog');   // v29
+  closeModal('modalEmbryo'); renderAll();
+  // v29: opened from the cycle form → choose the new batch there
+  if(document.getElementById('modalCycle').classList.contains('open')&&samePat(document.getElementById('cy_patid').value.trim(),rec.patid)){ cyThawPopulate(rec.id); cyThawCalc(); }
 }
 
 function saveObs(){
@@ -3789,10 +4316,23 @@ function saveObs(){
     remarks:document.getElementById('ob_remarks').value,
     clinical_preg:document.getElementById('ob_clinical_preg').value,
     sacs:document.getElementById('ob_sacs').value,
+    delmode:document.getElementById('ob_delmode').value,
+    sex2:document.getElementById('ob_sex2').value,
+    bwt2:document.getElementById('ob_bwt2').value,
+    nicu:document.getElementById('ob_nicu').value,
   };
+  // v29: birth weight in grams by mistake (e.g. 1700) → kg
+  for(const _k of ['bwt','bwt2']){ const _w=parseFloat(rec[_k]); if(isFinite(_w)&&_w>10){ if(confirm('Birth weight '+_w+' looks like grams. Save it as '+(_w/1000).toFixed(2)+' kg?\n\nOK = save as '+(_w/1000).toFixed(2)+' kg\nCancel = go back and check')) rec[_k]=String(+(_w/1000).toFixed(2)); else return; } }
   const _obPri=DB.obstetric.find(o=>o.id===rec.id);
   { const _pri=_obPri; if(_pri) Object.keys(_pri).forEach(k=>{ if(!(k in rec)) rec[k]=_pri[k]; }); }   // never drop a field this form does not show
-  if(fuFromForm(patid,{date:rec.followup,oldDate:_obPri?_obPri.followup:'',reason:fuFormReason('ob_fu_reason'),defReason:isEpisodeClosed(rec)?'Post-delivery review':'ANC visit',src:'Obstetric record',srcType:'obs',srcId:rec.id})) save('patients');   // v27
+  let _fuCh=fuFromForm(patid,{date:rec.followup,oldDate:_obPri?_obPri.followup:'',reason:fuFormReason('ob_fu_reason'),defReason:isEpisodeClosed(rec)?'Post-delivery review':'ANC visit',src:'Obstetric record',srcType:'obs',srcId:rec.id});   // v27
+  // v29: when this save ends the pregnancy, offer to end a follow-up that was set before
+  if(isEpisodeClosed(rec)&&!(_obPri&&isEpisodeClosed(_obPri))){
+    const _p=getPatient(patid), _fd=_p?toISODate(_p.fu_date):'';
+    const _fromHere=!!(_p&&String(_p.fu_srcid)===String(rec.id)&&_fd&&_fd===toISODate(rec.followup));
+    if(_fd&&!_fromHere&&confirm('The pregnancy has ended ('+rec.outcome+').\n\nShe still has a follow-up on '+fmtDate(_fd)+(_p.fu_reason?' ('+_p.fu_reason+')':'')+'.\n\nOK = end that follow-up (it stays in her history)\nCancel = keep it\n\nTo book a review visit instead, put the date in Next Follow-up.')){ fuClear(_p,'stopped','Pregnancy ended: '+rec.outcome); _fuCh=true; }
+  }
+  if(_fuCh) save('patients');
   const idx=DB.obstetric.findIndex(o=>o.id===rec.id);
   if(idx>=0){ DB.obstetric[idx]=rec; toast('Obstetric entry updated','success'); }
   else{ DB.obstetric.push(rec); toast('Entry saved','success'); }
@@ -3838,7 +4378,11 @@ function editPatient(id){
   document.getElementById('pat_male_factors').value=_pf.male.join('; ');
   refreshFactorLists(); renderFactorChips('fem'); renderFactorChips('male');
 }
-function delPatient(id){ if(!confirm('Delete patient?')) return; DB.patients=DB.patients.filter(p=>String(p.id)!==String(id)); save('patients'); renderAll(); toast('Deleted','error'); }
+function delPatient(id){
+  { const n=k=>(DB[k]||[]).filter(r=>samePat(r.patid,id)).length;   // v29: never leave her records behind
+    const parts=[['cycles','cycle(s)'],['embryo','storage batch(es)'],['obstetric','pregnancy record(s)'],['obsVisits','ANC visit(s)'],['payments','payment(s)']].map(([k,l])=>[n(k),l]).filter(x=>x[0]>0);
+    if(parts.length){ toast('This patient still has '+parts.map(x=>x[0]+' '+x[1]).join(', ')+'. Delete or move those first.','error'); return; } }
+  if(!confirm('Delete patient?')) return; DB.patients=DB.patients.filter(p=>String(p.id)!==String(id)); save('patients'); renderAll(); toast('Deleted','error'); }
 
 // ══════════════════════════════════════════════════════════════
 // LOSS TO FOLLOW-UP (LTFU)
@@ -3907,12 +4451,25 @@ function editCycle(id){
   Object.entries(V18_FORM_MAP_CYC).forEach(([fid,key])=>{ const el=document.getElementById(fid); if(el) el.value=(c[key]==null?'':c[key]); });
   cySetAddons(c.addons);
   cyForceStim=false; cySrcModeVal=''; cySrcPopulate(c.src_cycle||''); cyTypeChange();
+  // v29: thaw from storage
+  ['thawed','survived','manual_reason'].forEach(k=>{ const el=document.getElementById('cy_'+k); if(el) el.value=(c[k]==null?'':c[k]); });
+  cyThawPopulate(c.thaw_batch||''); cyThawCalc();
   refreshEmbList(); cyEmbSync(); cyPlanReminder(); cyOocyteCheck();
 }
 function delCycle(id){
   const _ep=DB.obstetric.find(o=>o.cycleId===id);
   if(_ep){ toast('This cycle has a linked pregnancy record ('+(_ep.outcome||'no outcome')+') — delete or re-link that in Obstetric first','error'); return; }
-  if(!confirm('Delete cycle entry?')) return; DB.cycles=DB.cycles.filter(c=>c.id!==id); save('cycles'); renderAll(); toast('Deleted','error'); }
+  // v29: linked embryo storage
+  const _c=DB.cycles.find(c=>c.id===id), _b=esBatchForCycle(id);
+  if(_b){ const n=esThawed(_b); if(n>0){ toast('This pick-up\'s storage batch has '+n+' embryo(s) thawed in FETs. Change those FETs first.','error'); return; } }
+  const _ret=!!(_c&&_c.thaw_batch&&_c.thaw_batch!=='MANUAL'&&(+_c.thawed||0)>0);
+  const _msg='Delete cycle entry?'+(_ret?'\n\nIts '+_c.thawed+' thawed embryo(s) go back into their storage batch.':'')+(_b?'\n\nIts storage batch ('+(_b.total||0)+' embryos, none used) is removed too.':'');
+  if(!confirm(_msg)) return;
+  DB.cycles=DB.cycles.filter(c=>c.id!==id); save('cycles');
+  if(_ret){ const b=DB.embryo.find(e=>e.id===_c.thaw_batch); elAdd({kind:'return',patid:_c.patid,batch:_c.thaw_batch,cycle:id,qty:_c.thawed,reason:'FET deleted'}); if(b){ esRefreshStored(b); save('embryo'); } }
+  if(_b){ DB.embryo=DB.embryo.filter(e=>e.id!==_b.id); elAdd({kind:'removed',patid:_b.patid,batch:_b.id,cycle:id,qty:_b.total||0,reason:'Pick-up record deleted'}); save('embryo'); }
+  if(_ret||_b) save('embryolog');
+  renderAll(); toast('Deleted','error'); }
 
 function editPayment(id){
   const p=DB.payments.find(x=>x.id===id); if(!p) return;
@@ -3937,15 +4494,23 @@ function editEmbryo(id){
     var gEl=document.getElementById('es_'+t+'grade'); if(gEl) gEl.value=e[t+'grade']||'';
     var oEl=document.getElementById('es_'+t+'outcome'); if(oEl) oEl.value=e[t+'outcome']||'';
   });
+  // v29: origin and storage details
+  ['tank','can','stage','straws','per_straw','ext_clinic','ext_received','ext_report','manual_reason'].forEach(k=>{ const el=document.getElementById('es_'+k); if(el) el.value=(e[k]==null?'':e[k]); });
+  esOriginApply(String(e.origin||''),false);
   // FIX: Refresh live counter after restoring all values
   esCalcRemaining();
 }
-function delEmbryo(id){ if(!confirm('Delete?')) return; DB.embryo=DB.embryo.filter(e=>e.id!==id); save('embryo'); renderAll(); toast('Deleted','error'); }
+function delEmbryo(id){
+  const e=DB.embryo.find(x=>x.id===id);
+  if(e&&esLinked(e)){ const n=esThawed(e); if(n>0){ toast(n+' embryo(s) from this batch were thawed in FETs, so it cannot be deleted. Change those FETs first.','error'); return; } }
+  if(!confirm('Delete?')) return; DB.embryo=DB.embryo.filter(x=>x.id!==id); save('embryo');
+  if(e&&esIsNew(e)){ elAdd({kind:'removed',patid:e.patid,batch:e.id,cycle:e.src_cycle||'',qty:e.total||0,reason:'Storage batch deleted'}); save('embryolog'); }
+  renderAll(); toast('Deleted','error'); }
 
 function editObs(id){
   const o=DB.obstetric.find(x=>x.id===id); if(!o) return;
   openModal('modalObs','Edit Obstetric Entry',true);
-  ['patid','outcome','delivdate','sex','bwt','complic','lastentry','followup','remarks','clinical_preg','sacs'].forEach(k=>{ const el=document.getElementById('ob_'+k); if(el) el.value=o[k]||''; });
+  ['patid','outcome','delivdate','sex','bwt','complic','lastentry','followup','remarks','clinical_preg','sacs','delmode','sex2','bwt2','nicu'].forEach(k=>{ const el=document.getElementById('ob_'+k); if(el) el.value=o[k]||''; });
   document.getElementById('ob_editId').value=o.id;
   // Set the linked cycle BEFORE obAutoFill so dating derives from the right transfer.
   obAutoFill(o.cycleId||'');
@@ -4645,6 +5210,7 @@ function renderEmbryo(){
   const sf=document.getElementById('embryoStatusFilter')?.value||'';
   const tbody=document.querySelector('#embryoTable tbody');
   const today=todayStr();
+  try{ renderEsRpt(); }catch(_e){ console.error(_e); }   // v29
   if(!DB.embryo.length){ tbody.innerHTML=`<tr><td colspan="27" class="tbl-empty">No embryo storage entries.</td></tr>`; return; }
   const rows=DB.embryo.filter(e=>{
     if(q){
@@ -4652,7 +5218,7 @@ function renderEmbryo(){
       const id=String(e.patid).toLowerCase();
       if(!name.includes(q)&&!id.includes(q)) return false;
     }
-    if(sf&&e.status!==sf) return false;
+    if(sf&&esStatusLabel(e)!==sf) return false;
     return true;
   });
   if(!rows.length){ tbody.innerHTML=`<tr><td colspan="27" class="tbl-empty">No entries match your search.</td></tr>`; return; }
@@ -4662,7 +5228,8 @@ function renderEmbryo(){
     const cls=daysLeft!==null&&daysLeft<=0?'alert-row':daysLeft!==null&&daysLeft<=30?'alert-amber':'';
     const feedue=(+e.fee||0)-(+e.feepaid||0);
     const tc=(o)=>o?`<span class="badge badge-${o==='Positive'?'positive':o==='Negative'?'negative':'planned'}">${o}</span>`:'—';
-    return `<tr class="${cls}"><td><strong>${getPatientName(e.patid)}</strong><br><span class="text-muted">${e.patid}</span></td><td class="fw600">${e.total||0}</td><td>${e.grade||'—'}</td><td>${fmtDate(e.startdate)}</td><td>${fmtDate(e.renewal)}</td><td class="${daysLeft!==null&&daysLeft<=0?'text-red':daysLeft!==null&&daysLeft<=30?'text-amber':''} fw600">${daysLeft===null?'—':daysLeft<=0?'EXPIRED':daysLeft+' days'}</td><td>${inr(e.fee)}</td><td>${inr(e.feepaid)}</td><td class="${feedue>0?'text-red':''} fw600">${inr(feedue)}</td><td><span class="badge badge-storage">${e.status||'—'}</span></td><td>${e.vial||'—'}</td><td>${strawChip(e.strawcolor)}</td><td>${fmtDate(e.t1date)||'—'}</td><td>${e.t1qty||0}</td><td>${e.t1grade||'—'}</td><td>${tc(e.t1outcome)}</td><td>${fmtDate(e.t2date)||'—'}</td><td>${e.t2qty||0}</td><td>${tc(e.t2outcome)}</td><td>${fmtDate(e.t3date)||'—'}</td><td>${e.t3qty||0}</td><td>${tc(e.t3outcome)}</td><td>${e.discarded||0}</td><td class="fw600 ${rem>0?'text-teal':''}">${rem}</td><td>${e.oocimg?`<button class="btn btn-secondary btn-sm btn-icon" onclick="openImgViewer(\`${e.oocimg}\`)" title="View Oocyte Image">🥚</button>`:'—'}</td><td>${e.embimg?`<button class="btn btn-secondary btn-sm btn-icon" onclick="openImgViewer(\`${e.embimg}\`)" title="View Embryo Image">🔬</button>`:'—'}</td><td><button class="btn btn-secondary btn-sm btn-icon" onclick="editEmbryo('${e.id}')">✏️</button> <button class="btn btn-danger btn-sm btn-icon" onclick="delEmbryo('${e.id}')">🗑</button></td></tr>`;
+    const T=esTransferRows(e), Tn=i=>T[i]||{};   // v29: linked batches list their FETs
+    return `<tr class="${cls}"><td><strong>${getPatientName(e.patid)}</strong><br><span class="text-muted">${e.patid}</span></td><td class="fw600">${e.total||0}</td><td>${e.grade||'—'}</td><td>${fmtDate(e.startdate)}</td><td>${fmtDate(e.renewal)}</td><td class="${daysLeft!==null&&daysLeft<=0?'text-red':daysLeft!==null&&daysLeft<=30?'text-amber':''} fw600">${daysLeft===null?'—':daysLeft<=0?'EXPIRED':daysLeft+' days'}</td><td>${inr(e.fee)}</td><td>${inr(e.feepaid)}</td><td class="${feedue>0?'text-red':''} fw600">${inr(feedue)}</td><td><span class="badge badge-storage">${esStatusLabel(e)}</span>${e.origin?'<br><span class="text-muted" style="font-size:.66rem;white-space:nowrap">'+esOriginTag(e)+'</span>':''}</td><td>${e.vial||'—'}</td><td>${strawChip(e.strawcolor)}</td><td>${fmtDate(Tn(0).date)||'—'}</td><td>${Tn(0).qty||0}</td><td>${Tn(0).grade||'—'}</td><td>${tc(Tn(0).outcome)}</td><td>${fmtDate(Tn(1).date)||'—'}</td><td>${Tn(1).qty||0}</td><td>${tc(Tn(1).outcome)}</td><td>${fmtDate(Tn(2).date)||'—'}</td><td>${Tn(2).qty||0}${T.length>3?' <span class="text-muted">+'+(T.length-3)+' more</span>':''}</td><td>${tc(Tn(2).outcome)}</td><td>${e.discarded||0}</td><td class="fw600 ${rem>0?'text-teal':''}">${rem}</td><td>${e.oocimg?`<button class="btn btn-secondary btn-sm btn-icon" onclick="openImgViewer(\`${e.oocimg}\`)" title="View Oocyte Image">🥚</button>`:'—'}</td><td>${e.embimg?`<button class="btn btn-secondary btn-sm btn-icon" onclick="openImgViewer(\`${e.embimg}\`)" title="View Embryo Image">🔬</button>`:'—'}</td><td><button class="btn btn-secondary btn-sm btn-icon" onclick="editEmbryo('${e.id}')">✏️</button> <button class="btn btn-danger btn-sm btn-icon" onclick="delEmbryo('${e.id}')">🗑</button></td></tr>`;
   }).join('');
 }
 
@@ -5376,8 +5943,8 @@ function renderReports(){
   const stimThisMo=DB.cycles.filter(c=>isInMonth(c.stimdate)&&c.cancelled!=='Y').length;
   const etThisMo=DB.cycles.filter(c=>isInMonth(c.etdate)&&c.cancelled!=='Y').length;
   const completedMo=DB.cycles.filter(c=>isInMonth(c.etdate)&&cycleStatus(c)==='Completed').length;
-  const cancelledMo=DB.cycles.filter(c=>isInMonth(c.stimdate)&&c.cancelled==='Y').length;
-  const positiveMo=DB.cycles.filter(c=>isInMonth(c.betadate)&&c.betaresult==='Positive').length;
+  const cancelledMo=DB.cycles.filter(c=>isInMonth(c.stimdate||c.etprepdate||c.etdate)&&c.cancelled==='Y').length;   // v29: transfer-only records count too
+  const positiveMo=DB.cycles.filter(c=>isInMonth(c.etdate)&&c.cancelled!=='Y'&&c.betaresult==='Positive').length;   // v29: positives from this month's transfers
   const delivMo=DB.obstetric.filter(o=>isInMonth(o.delivdate)&&o.outcome?.includes('Delivery')).length;
   const ongoingPreg=DB.obstetric.filter(isEpisodeOpen).length;
   const revenue=DB.payments.filter(p=>isInMonth(p.date)).reduce((s,p)=>s+(+p.amount||0),0);
@@ -6575,7 +7142,7 @@ function downloadBackup(){
       app: 'CareCure IVF'
     }
   };
-  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
+  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs','embryolog'];
   STORES.forEach(k => { backup[k] = DB[k] || []; });
 
   const json = JSON.stringify(backup, null, 2);
@@ -6639,7 +7206,7 @@ function confirmRestore(){
   if(!authIsAdmin()){ toast('Only an admin can restore a backup','error'); return; }
   if(!_pendingRestoreData){ toast('No backup loaded','error'); return; }
   if(!confirm('This will REPLACE ALL current data with the backup. Are you sure?')) return;
-  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs'];
+  const STORES = ['patients','cycles','payments','embryo','obstetric','obsVisits','expenses','donors','bills','injbrands','writeoffs','embryolog'];
   STORES.forEach(k => { DB[k] = _pendingRestoreData[k] || []; });
   normalizeAllDates();
   _pendingRestoreData = null;
@@ -6939,10 +7506,10 @@ function buildSummaryHTML(id){
   if(!embs.length){ embHtml = '<div class="s-none">No cryostorage records.</div>'; }
   else {
     embHtml = embs.map(e=>{
-      const statPill = e.status ? `<span class="s-pill teal">${sEsc(e.status)}</span>` : '<span class="s-none">—</span>';
+      const statPill = `<span class="s-pill teal">${sEsc(esStatusLabel(e))}</span>`+(e.origin?' <span class="s-none">'+sEsc(esOriginTag(e))+'</span>':'');
       const rows = [];
-      [['T1','t1'],['T2','t2'],['T3','t3']].forEach(([lbl,pre])=>{
-        const d=e[pre+'date'], q=e[pre+'qty'], g=e[pre+'grade'], o=e[pre+'outcome'];
+      esTransferRows(e).forEach((t,ti)=>{ const lbl='T'+(ti+1);
+        const d=t.date, q=(t.thawed?t.qty+' (thawed '+t.thawed+')':t.qty), g=t.grade, o=t.outcome;
         if(d||q||g||o){
           const oc = (o||'').toLowerCase();
           const op = oc==='positive'?'<span class="s-pill green">Positive</span>'
@@ -6962,8 +7529,8 @@ function buildSummaryHTML(id){
           ${item('Status', statPill)}
           ${item('Vial / Cane', sVal(e.vial))}
           ${item('Straw Colour', sVal(e.strawcolor))}
-          ${item('Transferred', sVal(e.transferred))}
-          ${item('Remaining', sVal(e.remaining))}
+          ${item(esLinked(e)?'Thawed':'Transferred', sVal(esLinked(e)?esThawed(e):e.transferred))}
+          ${item('Remaining', sVal(esRemaining(e)))}
           ${item('Discarded', sVal(e.discarded))}
           ${item('Storage Fee', sVal(e.fee?sMoney(e.fee):''))}
           ${item('Fee Paid / Due', sVal((e.feepaid?sMoney(e.feepaid):'₹0')+' / '+(e.feedue?sMoney(e.feedue):'₹0')))}
@@ -7337,7 +7904,7 @@ function authApplyUser(){
     if(who && a) who.innerHTML = escapeHtml(a.user.name || a.user.mobile) + '<span class="role">' + (a.user.role === 'admin' ? 'Admin' : 'Staff · clinical') + '</span>';
   }
   const admin = authIsAdmin();
-  document.querySelectorAll('.nav-btn[data-admin]').forEach(b => { b.style.display = admin ? '' : 'none'; });
+  document.querySelectorAll('.nav-btn[data-admin],#esRptBtns [data-admin]').forEach(b => { b.style.display = admin ? '' : 'none'; });
   ccApplyRole();
 }
 
@@ -7566,7 +8133,7 @@ async function authDiag(){
     try{ const d = await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in 20 s')), 20000))]); r[1] = true; r[2] = d || ''; }
     catch(e){ r[1] = false; r[2] = String(e && e.message || e).slice(0, 80); }
     show(); };
-  rows.push(['Page v28, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
+  rows.push(['Page v29, phone time ' + new Date().toLocaleString('en-IN'), true, (localStorage.getItem(SCRIPT_URL_LS_KEY) ? 'custom sheet link saved' : 'built-in sheet link')]);
   await step('Internet (google.com)', async () => { await fetch('https://www.google.com/generate_204?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google script address', async () => { await fetch(url + '?action=ping&cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
   await step('Google answer address', async () => { await fetch('https://script.googleusercontent.com/?cc=' + Date.now(), { mode:'no-cors' }); return 'reached'; });
